@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { config } from "../core/config.js";
+import { assertCanMutate } from "../core/scope.js";
 import { sha256Hex, validateMediaMagicBytes } from "../core/security.js";
 import { DomainError, NotFoundError } from "../domain/errors.js";
 import { auditBus } from "../domain/eventBus.js";
@@ -26,27 +27,33 @@ export class MediaService {
     // Record proof metadata atomically in PostgreSQL
     const proof = await withWriteTx(async (client) => {
       const ship = await client.query(
-        "SELECT code FROM shipments WHERE code = $1 AND deleted_at IS NULL",
+        `SELECT s.code, s.origin_hub_id, s.dest_hub_id, s.current_status, s.channel, s.payment_status,
+                sa.courier_id
+         FROM shipments s
+         LEFT JOIN shipment_assignments sa ON sa.shipment_code = s.code AND sa.is_active = TRUE
+         WHERE s.code = $1 AND s.deleted_at IS NULL
+         LIMIT 1`,
         [shipmentCode]
       );
       if (!ship.rows.length) {
-        await storage.delete(objectKey).catch(() => {});
+        await storage.delete(objectKey).catch(() => { });
         throw new NotFoundError(`Resi '${shipmentCode}' tidak ditemukan`);
+      }
+
+      const shipRow = ship.rows[0];
+      try {
+        assertCanMutate(actor, shipRow, shipRow.courier_id ? { courier_id: shipRow.courier_id } : null);
+      } catch (err) {
+        await storage.delete(objectKey).catch(() => { });
+        throw err;
       }
 
       const ins = await client.query(
         `INSERT INTO proofs (shipment_code, event_id, object_key, sha256, mime_type, size_bytes, uploaded_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         VALUES ($1, NULL, $2, $3, $4, $5, $6)
          RETURNING id, shipment_code, event_id, object_key, sha256, mime_type, size_bytes, taken_at`,
-        [shipmentCode, eventId ?? null, objectKey, hash, mime, buffer.length, actor.id]
+        [shipmentCode, objectKey, hash, mime, buffer.length, actor.id]
       );
-
-      if (eventId) {
-        await client.query(
-          "UPDATE tracking_events SET proof_status = 'VERIFIED' WHERE id = $1 AND shipment_code = $2",
-          [eventId, shipmentCode]
-        );
-      }
 
       await auditBus.publish(client, {
         actorId: actor.id,
@@ -126,6 +133,7 @@ export class MediaService {
         beforeData: res.rows[0],
       });
     });
+    await getStorage().delete(safeKey).catch(() => {});
     return { status: "deleted", key: safeKey, soft_delete: true };
   }
 }

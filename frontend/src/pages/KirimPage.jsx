@@ -2,21 +2,29 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import {
+  FiAlertTriangle,
   FiBox,
+  FiCheck,
   FiCheckCircle,
+  FiClock,
+  FiCopy,
   FiCreditCard,
+  FiExternalLink,
   FiHome,
   FiInfo,
   FiMapPin,
   FiPhone,
+  FiPlus,
   FiPrinter,
   FiShield,
   FiTag,
   FiTruck,
   FiUser,
   FiUsers,
+  FiXCircle,
 } from "react-icons/fi";
 import { ResiBarcode } from "@/components/shared/ResiBarcode";
+import { DummyPaymentModal, usePaymentCountdown } from "@/components/shared/DummyPaymentModal";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiFetch, formatRupiah, generateIdempotencyKey } from "../lib/api.js";
 
@@ -62,14 +70,76 @@ export default function KirimPage() {
   const [form, setForm] = useState(() => ({
     ...EMPTY,
     ...(locationState || {}),
-    payment_status: isAuthenticated ? "PAID" : "UNPAID",
+    payment_status: isAuthenticated ? "PAID" : "ONLINE_QRIS",
     channel: isAuthenticated ? "LOKET" : "ONLINE",
   }));
   const [quote, setQuote] = useState(null);
   const [created, setCreated] = useState(null);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [payTab, setPayTab] = useState("qris");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [idem, setIdem] = useState(generateIdempotencyKey);
+  const [copied, setCopied] = useState(false);
+
+  const isCreatedUnpaid = Boolean(
+    created &&
+      created.shipment?.payment_status === "UNPAID" &&
+      created.shipment?.current_status === "BOOKED"
+  );
+  const { mmss: createdCountdownMmss, expired: createdPaymentExpired } = usePaymentCountdown(
+    created?.shipment?.code,
+    created?.shipment?.updated_at,
+    isCreatedUnpaid
+  );
+
+  useEffect(() => {
+    if (!isCreatedUnpaid || !createdPaymentExpired || !created?.shipment?.code) return;
+    let active = true;
+    apiFetch(`/api/orders/${encodeURIComponent(created.shipment.code)}/expire`, {
+      method: "POST",
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (!active) return;
+        setPayModalOpen(false);
+        setCreated((prev) =>
+          prev
+            ? {
+                ...prev,
+                shipment: {
+                  ...prev.shipment,
+                  current_status: "BATAL",
+                },
+                assigned_courier: null,
+              }
+            : prev
+        );
+        showToast("Waktu pembayaran 15 menit habis. Pesanan otomatis dibatalkan dan tidak dipickup.", "error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [isCreatedUnpaid, createdPaymentExpired, created?.shipment?.code, showToast]);
+
+  const copyResi = async (code) => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = code;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setCopied(true);
+    showToast(`Nomor resi ${code} berhasil disalin`, "success");
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const set = (k) => (e) =>
     setForm((prev) => ({
@@ -150,6 +220,8 @@ export default function KirimPage() {
     declared_value: Number(form.declared_value || 0),
   });
 
+  const isPhoneValid = (val) => /^(\+62|62|0)8\d{7,12}$/.test(String(val || "").trim());
+
   useEffect(() => {
     if (!form.origin_city_id || !form.dest_city_id || !Number(form.weight_kg)) return;
     let live = true;
@@ -160,7 +232,10 @@ export default function KirimPage() {
         body: {
           origin_city_id: b.origin_city_id,
           dest_city_id: b.dest_city_id,
+          origin_district_id: b.origin_district_id,
+          dest_district_id: b.dest_district_id,
           service_code: b.service_code,
+          package_type: b.package_type,
           weight_kg: b.weight_kg,
           length_cm: b.length_cm,
           width_cm: b.width_cm,
@@ -169,8 +244,16 @@ export default function KirimPage() {
           use_insurance: b.use_insurance,
         },
       })
-        .then((r) => live && setQuote(r.quotes?.[0] || null))
-        .catch(() => live && setQuote(null));
+        .then((r) => {
+          if (!live) return;
+          setQuote(r.quotes?.[0] || null);
+          setError("");
+        })
+        .catch((err) => {
+          if (!live) return;
+          setQuote(null);
+          if (err?.message) setError(err.message);
+        });
     }, 280);
     return () => {
       live = false;
@@ -180,7 +263,10 @@ export default function KirimPage() {
   }, [
     form.origin_city_id,
     form.dest_city_id,
+    form.origin_district_id,
+    form.dest_district_id,
     form.service_code,
+    form.package_type,
     form.weight_kg,
     form.length_cm,
     form.width_cm,
@@ -191,11 +277,32 @@ export default function KirimPage() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!isPhoneValid(form.sender_phone)) {
+      const msg = "Nomor HP pengirim tidak valid. Wajib diawali 08, 628, atau +628 (10-15 digit).";
+      setError(msg);
+      showToast(msg, "error");
+      return;
+    }
+    if (!isPhoneValid(form.receiver_phone)) {
+      const msg = "Nomor HP penerima tidak valid. Wajib diawali 08, 628, atau +628 (10-15 digit).";
+      setError(msg);
+      showToast(msg, "error");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       const endpoint = isAuthenticated ? "/api/orders" : "/api/orders/public";
+      const selectedPayMode = form.payment_status;
+      const wantsOnlineGateway =
+        selectedPayMode === "ONLINE_QRIS" ||
+        selectedPayMode === "ONLINE_VA" ||
+        selectedPayMode === "ONLINE_GATEWAY";
+      const chosenTab = selectedPayMode === "ONLINE_VA" ? "va" : "qris";
       const payload = buildPayload();
+      if (wantsOnlineGateway) {
+        payload.payment_status = "UNPAID";
+      }
       if (!isAuthenticated) {
         payload.channel = "ONLINE";
         payload.payment_status = payload.payment_status === "COD" ? "COD" : "UNPAID";
@@ -205,12 +312,27 @@ export default function KirimPage() {
         body: payload,
         idempotencyKey: idem,
       });
-      setCreated({ ...out, submitted_form: payload });
+      setCreated({
+        ...out,
+        submitted_form: payload,
+        selected_payment_channel:
+          selectedPayMode === "ONLINE_VA"
+            ? "Virtual Account"
+            : selectedPayMode === "ONLINE_QRIS"
+            ? "QRIS"
+            : null,
+      });
+      if (wantsOnlineGateway || (!isAuthenticated && payload.payment_status === "UNPAID")) {
+        setPayTab(chosenTab);
+        setPayModalOpen(true);
+      }
       setIdem(generateIdempotencyKey());
       setForm((prev) => ({
         ...EMPTY,
         origin_city_id: prev.origin_city_id,
         dest_city_id: prev.dest_city_id,
+        payment_status: isAuthenticated ? "PAID" : "ONLINE_QRIS",
+        channel: isAuthenticated ? "LOKET" : "ONLINE",
       }));
       showToast(`Resi berhasil diterbitkan: ${out.shipment.code}`, "success");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -267,35 +389,207 @@ export default function KirimPage() {
 
       {/* Created Order Result Card with Auto-Generated Code128 Barcode */}
       {created && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 p-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-emerald-700">
-                <FiCheckCircle className="h-4 w-4" />
-                Pesanan Berhasil Diterbitkan
+        <div
+          className={`rounded-2xl border p-5 sm:p-6 shadow-xs ${
+            created.shipment.current_status === "BATAL"
+              ? "border-rose-200 bg-rose-50/90"
+              : created.shipment.payment_status === "UNPAID"
+              ? "border-amber-200 bg-amber-50/80"
+              : "border-emerald-200 bg-emerald-50/90"
+          }`}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-7 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                {created.shipment.current_status === "BATAL" ? (
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 border border-rose-200 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-rose-800">
+                    <FiXCircle className="h-3.5 w-3.5 text-rose-600" />
+                    Pesanan Dibatalkan (15 Menit Habis)
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-200 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-emerald-800">
+                    <FiCheckCircle className="h-3.5 w-3.5 text-emerald-600" />
+                    Pesanan Berhasil Diterbitkan
+                  </div>
+                )}
+
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold ${
+                    created.shipment.current_status === "BATAL"
+                      ? "bg-rose-100 border-rose-200 text-rose-800"
+                      : created.shipment.payment_status === "UNPAID"
+                      ? "bg-amber-100 border-amber-300 text-amber-900"
+                      : created.shipment.current_status === "BOOKED"
+                      ? "bg-blue-50 border-blue-200 text-blue-800"
+                      : "bg-emerald-100 border-emerald-200 text-emerald-800"
+                  }`}
+                >
+                  {created.shipment.current_status === "BATAL"
+                    ? "Dibatalkan Otomatis"
+                    : created.shipment.payment_status === "UNPAID"
+                    ? "Menunggu Pembayaran Online"
+                    : created.shipment.current_status === "BOOKED"
+                    ? "Menunggu Penjemputan Kurir"
+                    : "Telah Diterima di Gerai Asal"}
+                </span>
+
+                {isCreatedUnpaid && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-3 py-1 text-[11px] font-extrabold text-white shadow-2xs">
+                    <FiClock className="h-3.5 w-3.5" />
+                    Batas Bayar: <span className="mono">{createdCountdownMmss}</span>
+                  </span>
+                )}
               </div>
-              <div className="mono text-2xl font-extrabold text-emerald-950">{created.shipment.code}</div>
-              <div className="text-sm text-emerald-800">
-                {created.origin_city} → {created.dest_city} · <strong>{created.quote.service_name}</strong> · Total{" "}
-                <strong>{formatRupiah(created.shipment.total_cost)}</strong>
+
+              <div className="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-200/80 bg-white px-3.5 py-2.5 shadow-2xs">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nomor Resi</div>
+                  <div className="mono text-lg sm:text-2xl font-extrabold tracking-tight text-slate-900 truncate">
+                    {created.shipment.code}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyResi(created.shipment.code)}
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors cursor-pointer ${
+                    copied
+                      ? "border-emerald-400 bg-emerald-600 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                  }`}
+                >
+                  {copied ? <FiCheck className="h-3.5 w-3.5" /> : <FiCopy className="h-3.5 w-3.5" />}
+                  {copied ? "Tersalin" : "Salin Resi"}
+                </button>
               </div>
-              <div className="pt-2 flex flex-wrap gap-2">
+
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="rounded-xl bg-white/95 border border-slate-200/80 px-3 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Rute</div>
+                  <div className="font-bold text-slate-800 truncate mt-0.5">
+                    {created.origin_city} → {created.dest_city}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/95 border border-slate-200/80 px-3 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Layanan</div>
+                  <div className="font-bold text-slate-800 truncate mt-0.5">
+                    {created.quote.service_name}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/95 border border-slate-200/80 px-3 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Total Biaya</div>
+                  <div className="font-extrabold text-blue-700 truncate mt-0.5">
+                    {formatRupiah(created.shipment.total_cost)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl bg-white/95 border border-slate-200/80 px-3.5 py-2 text-xs font-bold text-slate-800">
+                <FiCreditCard className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span className="truncate">
+                  {created.shipment.current_status === "BATAL"
+                    ? "Pembayaran Kedaluwarsa (Pesanan Dibatalkan)"
+                    : created.shipment.payment_status === "PAID"
+                    ? created.payment_method
+                      ? `Lunas via ${created.payment_method} (${created.payment_ref})`
+                      : "Pembayaran Lunas di Loket Gerai"
+                    : created.shipment.payment_status === "COD"
+                    ? "COD (Bayar Tunai oleh Penerima Saat Paket Tiba)"
+                    : created.selected_payment_channel
+                    ? `Menunggu Pembayaran Online via ${created.selected_payment_channel}`
+                    : "Menunggu Pembayaran Online"}
+                </span>
+              </div>
+
+              {created.shipment.current_status === "BATAL" ? (
+                <div className="rounded-xl border border-rose-200 bg-white/90 px-3.5 py-2.5 text-xs text-rose-800 flex items-center gap-2 font-semibold">
+                  <FiAlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                  <span>
+                    Pesanan tidak dibayar dalam 15 menit sehingga otomatis dibatalkan oleh sistem dan tidak ditugaskan ke kurir pickup.
+                  </span>
+                </div>
+              ) : created.assigned_courier && created.shipment.current_status === "BOOKED" ? (
+                <div className="rounded-xl border border-emerald-200/90 bg-white/95 p-3 text-xs text-emerald-950 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
+                      <FiTruck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      Kurir Penjemputan ({created.origin_city})
+                    </span>
+                    <span className="mono text-[11px] font-bold text-emerald-700">
+                      {created.assigned_courier.employee_code}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-extrabold text-slate-900">{created.assigned_courier.full_name}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="text-slate-700 font-semibold">{created.assigned_courier.vehicle_type}</span>
+                    {created.assigned_courier.phone && (
+                      <>
+                        <span className="text-slate-400">·</span>
+                        <span className="mono text-slate-700">{created.assigned_courier.phone}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-emerald-700 font-semibold">
+                    Akan menjemput paket menuju Gerai {created.origin_city}
+                  </div>
+                </div>
+              ) : (
+                created.shipment.payment_status === "UNPAID" && (
+                  <div className="rounded-xl border border-amber-200 bg-white/90 px-3.5 py-2.5 text-xs text-amber-900 flex items-center gap-2 font-semibold">
+                    <FiClock className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>
+                      Kurir wilayah {created.origin_city} akan otomatis ditugaskan setelah pembayaran online selesai.
+                    </span>
+                  </div>
+                )
+              )}
+
+              <div className="pt-0.5 grid grid-cols-2 gap-2.5">
+                {isCreatedUnpaid && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayTab("qris");
+                        setPayModalOpen(true);
+                      }}
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white shadow-xs hover:bg-blue-700 cursor-pointer"
+                    >
+                      <FiCreditCard className="h-3.5 w-3.5 shrink-0" />
+                      <span>Bayar QRIS ({createdCountdownMmss})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayTab("va");
+                        setPayModalOpen(true);
+                      }}
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-white px-3 text-xs font-bold text-blue-700 shadow-xs hover:bg-blue-50 cursor-pointer"
+                    >
+                      <FiCreditCard className="h-3.5 w-3.5 shrink-0" />
+                      <span>Bayar via VA</span>
+                    </button>
+                  </>
+                )}
                 <Link
                   to={`/lacak?code=${encodeURIComponent(created.shipment.code)}`}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700 no-underline"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 no-underline"
                 >
-                  Lihat Pelacakan
+                  <FiExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span>Lihat Pelacakan</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setCreated(null)}
-                  className="inline-flex min-h-[38px] items-center rounded-xl border border-emerald-300 bg-white px-4 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
                 >
-                  Buat Pesanan Baru
+                  <FiPlus className="h-3.5 w-3.5 shrink-0" />
+                  <span>Buat Pesanan Baru</span>
                 </button>
               </div>
             </div>
-            <ResiBarcode
+            <div className="lg:col-span-5 w-full">
+              <ResiBarcode
               code={created.shipment.code}
               originCity={created.origin_city}
               destCity={created.dest_city}
@@ -314,7 +608,34 @@ export default function KirimPage() {
               createdAt={created.shipment.updated_at}
               showPrint
             />
+            </div>
           </div>
+
+          <DummyPaymentModal
+            open={payModalOpen}
+            onClose={() => setPayModalOpen(false)}
+            code={created.shipment.code}
+            totalCost={created.shipment.total_cost}
+            serviceName={created.quote?.service_name}
+            originCity={created.origin_city}
+            destCity={created.dest_city}
+            initialTab={payTab}
+            createdAt={created.shipment.updated_at}
+            onSuccess={(res) => {
+              setCreated((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      shipment: { ...prev.shipment, ...(res.shipment || {}), payment_status: "PAID" },
+                      assigned_courier: res.assigned_courier || prev.assigned_courier,
+                      payment_ref: res.payment_ref,
+                      payment_method: res.payment_method,
+                    }
+                  : prev
+              );
+              showToast(`Pembayaran Lunas via ${res.payment_method}. Kurir penjemputan telah ditugaskan.`, "success");
+            }}
+          />
         </div>
       )}
 
@@ -356,6 +677,11 @@ export default function KirimPage() {
                   placeholder: "08xxxxxxxxxx",
                   required: true,
                 })}
+                {form.sender_phone && !isPhoneValid(form.sender_phone) && (
+                  <p className="text-[11px] font-semibold text-rose-600">
+                    Format harus diawali 08, 628, atau +628 (contoh: 081234567890).
+                  </p>
+                )}
               </div>
             </div>
 
@@ -379,7 +705,7 @@ export default function KirimPage() {
                   required
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="">-- Pilih Kota / Kabupaten Asal --</option>
+                  <option value="">-- Pilih Kota atau Kabupaten Asal --</option>
                   {ref.cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}, Jawa Timur
@@ -414,7 +740,7 @@ export default function KirimPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-700">Kelurahan / Desa Asal</label>
+                <label className="text-[11px] font-bold text-slate-700">Kelurahan atau Desa Asal</label>
                 <select
                   value={form.origin_village_id}
                   disabled={!form.origin_district_id}
@@ -428,7 +754,7 @@ export default function KirimPage() {
                   }}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="">-- Pilih Kelurahan / Desa --</option>
+                  <option value="">-- Pilih Kelurahan atau Desa --</option>
                   {originVillages.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name} ({v.type === "KELURAHAN" ? "Kel." : "Desa"})
@@ -523,6 +849,11 @@ export default function KirimPage() {
                   placeholder: "08xxxxxxxxxx",
                   required: true,
                 })}
+                {form.receiver_phone && !isPhoneValid(form.receiver_phone) && (
+                  <p className="text-[11px] font-semibold text-rose-600">
+                    Format harus diawali 08, 628, atau +628 (contoh: 081234567890).
+                  </p>
+                )}
               </div>
             </div>
 
@@ -546,7 +877,7 @@ export default function KirimPage() {
                   required
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-10 pr-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="">-- Pilih Kota / Kabupaten Tujuan --</option>
+                  <option value="">-- Pilih Kota atau Kabupaten Tujuan --</option>
                   {ref.cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}, Jawa Timur
@@ -581,7 +912,7 @@ export default function KirimPage() {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-700">Kelurahan / Desa Tujuan</label>
+                <label className="text-[11px] font-bold text-slate-700">Kelurahan atau Desa Tujuan</label>
                 <select
                   value={form.dest_village_id}
                   disabled={!form.dest_district_id}
@@ -595,7 +926,7 @@ export default function KirimPage() {
                   }}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="">-- Pilih Kelurahan / Desa --</option>
+                  <option value="">-- Pilih Kelurahan atau Desa --</option>
                   {destVillages.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name} ({v.type === "KELURAHAN" ? "Kel." : "Desa"})
@@ -737,11 +1068,16 @@ export default function KirimPage() {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700">Nilai Barang (Rp)</label>
                 {inputWithIcon(FiTag, {
-                  type: "number",
-                  min: "0",
-                  step: "1000",
-                  value: form.declared_value,
-                  onChange: set("declared_value"),
+                  type: "text",
+                  inputMode: "numeric",
+                  placeholder: "Contoh: 1.000.000",
+                  value: String(form.declared_value ?? "").replace(/\D/g, "")
+                    ? Number(String(form.declared_value).replace(/\D/g, "")).toLocaleString("id-ID")
+                    : "",
+                  onChange: (e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    setForm((prev) => ({ ...prev, declared_value: digits }));
+                  },
                 })}
               </div>
             </div>
@@ -792,33 +1128,55 @@ export default function KirimPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700">
-                  Pembayaran <span className="text-rose-500">*</span>
+                  Metode Pembayaran <span className="text-rose-500">*</span>
                 </label>
                 <select
-                  value={form.payment_status}
+                  value={
+                    form.channel === "ONLINE" && form.payment_status === "PAID"
+                      ? "ONLINE_QRIS"
+                      : form.payment_status
+                  }
                   onChange={set("payment_status")}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
                 >
-                  {isAuthenticated && <option value="PAID">Lunas</option>}
-                  <option value="COD">COD (Bayar di Tempat)</option>
-                  <option value="UNPAID">Bayar Saat Pickup</option>
+                  {form.channel === "LOKET" && isAuthenticated && (
+                    <option value="PAID">Lunas di Loket Gerai (Tunai)</option>
+                  )}
+                  <option value="ONLINE_QRIS">Bayar Online via QRIS</option>
+                  <option value="ONLINE_VA">Bayar Online via Virtual Account</option>
+                  <option value="COD">COD (Bayar Tunai oleh Penerima)</option>
                 </select>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700">
-                  Kanal <span className="text-rose-500">*</span>
+                  Kanal Pengiriman <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={form.channel}
-                  onChange={set("channel")}
+                  onChange={(e) => {
+                    const nextCh = e.target.value;
+                    setForm((prev) => ({
+                      ...prev,
+                      channel: nextCh,
+                      payment_status:
+                        nextCh === "ONLINE" && prev.payment_status === "PAID"
+                          ? "ONLINE_QRIS"
+                          : nextCh === "LOKET" &&
+                            (prev.payment_status === "ONLINE_QRIS" ||
+                              prev.payment_status === "ONLINE_VA" ||
+                              prev.payment_status === "UNPAID")
+                          ? "PAID"
+                          : prev.payment_status,
+                    }));
+                  }}
                   disabled={!isAuthenticated}
                   className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-75"
                 >
-                  {isAuthenticated && <option value="LOKET">Loket</option>}
-                  <option value="ONLINE">Online (Pickup Kurir)</option>
+                  {isAuthenticated && <option value="LOKET">Loket (Drop-off di Gerai)</option>}
+                  <option value="ONLINE">Online (Penjemputan oleh Kurir)</option>
                 </select>
               </div>
             </div>
@@ -833,6 +1191,10 @@ export default function KirimPage() {
               <FiShield className="h-4 w-4 text-blue-600" />
               Sertakan asuransi barang
             </label>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Perlindungan opsional terhadap kehilangan atau kerusakan paket selama transit. Premi dihitung otomatis:
+              <strong> 0,20%</strong> (REG, EXP, KRG) dan <strong>0,30%</strong> (SDY), <strong>min. Rp 2.500</strong>, maks. nilai barang <strong>Rp 50.000.000</strong> (tidak mencakup uang tunai, perhiasan, atau bahan berbahaya).
+            </p>
           </div>
 
           {/* Card 5: Estimasi Biaya + Submit Button */}
@@ -842,9 +1204,15 @@ export default function KirimPage() {
                 <div className="text-sm font-extrabold text-slate-900">Estimasi Biaya</div>
                 <div className="text-xs text-slate-500 mt-0.5">
                   {quote
-                    ? `Berat tagih ${quote.chargeable_weight_kg} kg · Estimasi otomatis dari server`
+                    ? `Berat tagih ${quote.chargeable_weight_kg} kg · ${quote.route_scope_label || "Jawa Timur"} (±${quote.estimated_distance_km || "-"} km)`
                     : "Pilih kota asal, tujuan, dan berat paket"}
                 </div>
+                {quote?.transport_mode_label && (
+                  <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-blue-100/80 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
+                    <FiTruck className="h-3 w-3 shrink-0" />
+                    <span>{quote.transport_mode_label}</span>
+                  </div>
+                )}
               </div>
               <div className="text-2xl sm:text-3xl font-extrabold text-blue-700 whitespace-nowrap">
                 {quote ? formatRupiah(quote.total_cost) : "Rp 0"}
@@ -888,7 +1256,7 @@ export default function KirimPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
                 <span>
-                  <strong className="text-slate-800">Jangkauan Jawa Timur:</strong> Pickup kurir dan pengiriman mencakup 38 kabupaten/kota serta 32 titik hub aktif.
+                  <strong className="text-slate-800">Jangkauan Jawa Timur:</strong> Pickup kurir dan pengiriman mencakup 38 kabupaten/kota serta 54 titik hub aktif.
                 </span>
               </li>
               <li className="flex items-start gap-2">

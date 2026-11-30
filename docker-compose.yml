@@ -1,3 +1,5 @@
+name: lacakin
+
 x-logging: &default-logging
   driver: "json-file"
   options:
@@ -6,6 +8,8 @@ x-logging: &default-logging
 
 x-microservice-security: &ms-security
   restart: unless-stopped
+  init: true
+  stop_grace_period: 30s
   read_only: true
   tmpfs:
     - /tmp:size=32m
@@ -40,6 +44,25 @@ services:
       - ./db/02-init-primary.sh:/docker-entrypoint-initdb.d/02-init-primary.sh:ro
       - ./db/03-wilayah-jatim.sql:/docker-entrypoint-initdb.d/03-wilayah-jatim.sql:ro
       - ./db/04-bdl-upgrade.sql:/docker-entrypoint-initdb.d/04-bdl-upgrade.sql:ro
+      - ./db/05-wilayah-jatim-detail.sql:/docker-entrypoint-initdb.d/05-wilayah-jatim-detail.sql:ro
+      - ./db/06-layanan-kargo.sql:/docker-entrypoint-initdb.d/06-layanan-kargo.sql:ro
+      - ./db/07-kendaraan-kurir.sql:/docker-entrypoint-initdb.d/07-kendaraan-kurir.sql:ro
+      - ./db/08-courier-documents-review.sql:/docker-entrypoint-initdb.d/08-courier-documents-review.sql:ro
+      - ./db/09-pegawai-hr-profile.sql:/docker-entrypoint-initdb.d/09-pegawai-hr-profile.sql:ro
+      - ./db/10-dummy-7days.sql:/docker-entrypoint-initdb.d/10-dummy-7days.sql:ro
+      - ./db/11-sync-legacy-data.sql:/docker-entrypoint-initdb.d/11-sync-legacy-data.sql:ro
+      - ./db/12-resi-lck-package-type.sql:/docker-entrypoint-initdb.d/12-resi-lck-package-type.sql:ro
+      - ./db/13-sync-locations-jatim.sql:/docker-entrypoint-initdb.d/13-sync-locations-jatim.sql:ro
+      - ./db/14-fill-all-missing-fields.sql:/docker-entrypoint-initdb.d/14-fill-all-missing-fields.sql:ro
+      - ./db/15-dummy-courier-applications.sql:/docker-entrypoint-initdb.d/15-dummy-courier-applications.sql:ro
+      - ./db/16-dummy-pegawai-status.sql:/docker-entrypoint-initdb.d/16-dummy-pegawai-status.sql:ro
+      - ./db/17-complete-38-cities-hubs.sql:/docker-entrypoint-initdb.d/17-complete-38-cities-hubs.sql:ro
+      - ./db/18-status-dipickup-and-proofs.sql:/docker-entrypoint-initdb.d/18-status-dipickup-and-proofs.sql:ro
+      - ./db/19-sameday-all-cities.sql:/docker-entrypoint-initdb.d/19-sameday-all-cities.sql:ro
+      - ./db/20-security-audit-log.sql:/docker-entrypoint-initdb.d/20-security-audit-log.sql:ro
+      - ./db/21-db-role-and-pii-hardening.sql:/docker-entrypoint-initdb.d/21-db-role-and-pii-hardening.sql:ro
+      - ./db/22-employee-bank-book-doc.sql:/docker-entrypoint-initdb.d/22-employee-bank-book-doc.sql:ro
+      - ./db/23-sync-seed-alignment.sql:/docker-entrypoint-initdb.d/23-sync-seed-alignment.sql:ro
     networks:
       - backend_net
     cpus: 0.75
@@ -203,9 +226,6 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-lacakin_minio_secret_2026}
     volumes:
       - minio_data:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
     networks:
       - frontend_net
       - backend_net
@@ -217,6 +237,29 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # =========================================================================
+  # 2b. IN-MEMORY CACHE TIER (Redis RAM — Sessions & Read Cache ONLY, never financial tx)
+  # =========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: lacakin-redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - backend_net
+    cpus: 0.25
+    mem_limit: 96m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   # =========================================================================
   # 3. MICROSERVICES TIER (Express.js — All 3 scalable 1..10 nodes)
@@ -233,6 +276,8 @@ services:
       PORT: 8000
       WRITE_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-rw:6432/${POSTGRES_DB:-logistik}
       READ_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-ro:6432/${POSTGRES_DB:-logistik}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:-lacakin-enterprise-jwt-secret-key-2026-secure}
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-43200}
       POOL_MAX_WRITE: 10
@@ -243,6 +288,8 @@ services:
       pgbouncer-rw:
         condition: service_healthy
       pgbouncer-ro:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       backend_net:
@@ -270,6 +317,8 @@ services:
       PORT: 8000
       WRITE_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-rw:6432/${POSTGRES_DB:-logistik}
       READ_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-ro:6432/${POSTGRES_DB:-logistik}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       JWT_SECRET: ${JWT_SECRET:-lacakin-enterprise-jwt-secret-key-2026-secure}
       JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-43200}
       BACKUP_DIR: /backups
@@ -501,5 +550,8 @@ networks:
 
 volumes:
   pgdata_primary:
+    name: logistik-dr_pgdata_primary
   minio_data:
+    name: logistik-dr_minio_data
   cdn_cache:
+    name: logistik-dr_cdn_cache

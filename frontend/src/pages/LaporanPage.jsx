@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -12,6 +12,8 @@ import {
   FiLayers,
   FiPackage,
   FiPrinter,
+  FiRotateCcw,
+  FiSearch,
   FiShield,
   FiTruck,
   FiUsers,
@@ -56,6 +58,15 @@ export default function LaporanPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [tableFilter, setTableFilter] = useState("");
+  const [sortBy, setSortBy] = useState("default");
+
+  const resetTableFilters = () => {
+    setSearchQuery("");
+    setTableFilter("");
+    setSortBy("default");
+  };
 
   const role = user?.role || "operator";
 
@@ -91,6 +102,94 @@ export default function LaporanPage() {
   const delivered = Number(s.delivered_count || 0);
   const slaPct = totalShip > 0 ? ((delivered / totalShip) * 100).toFixed(1) : "0.0";
   const periodLabel = dateFrom && dateTo ? `${dateFrom} s.d. ${dateTo}` : "Seluruh Periode";
+
+  const filteredCodItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = (data?.cod_items || []).filter((it) => {
+      if (tableFilter === "done" && it.current_status !== "SELESAI") return false;
+      if (tableFilter === "pending" && it.current_status === "SELESAI") return false;
+      if (!q) return true;
+      return [it.code, it.receiver_name, it.dest_city, STATUS_LABEL[it.current_status] || it.current_status]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+    if (sortBy === "amount_desc") {
+      list = [...list].sort((a, b) => Number(b.total_cost || 0) - Number(a.total_cost || 0));
+    } else if (sortBy === "amount_asc") {
+      list = [...list].sort((a, b) => Number(a.total_cost || 0) - Number(b.total_cost || 0));
+    }
+    return list;
+  }, [data?.cod_items, searchQuery, tableFilter, sortBy]);
+
+  const filteredByPayment = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = (data?.by_payment || []).filter((p) => {
+      if (tableFilter && p.payment_status !== tableFilter) return false;
+      if (!q) return true;
+      return String(p.payment_status || "").toLowerCase().includes(q);
+    });
+    if (sortBy === "amount_desc") {
+      list = [...list].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0));
+    } else if (sortBy === "count_desc") {
+      list = [...list].sort((a, b) => Number(b.total || 0) - Number(a.total || 0));
+    }
+    return list;
+  }, [data?.by_payment, searchQuery, tableFilter, sortBy]);
+
+  const supervisorVehicles = useMemo(() => {
+    const set = new Set();
+    (data?.courier_performance || []).forEach((c) => {
+      if (c.vehicle_type) set.add(c.vehicle_type);
+    });
+    return Array.from(set);
+  }, [data?.courier_performance]);
+
+  const filteredCouriers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = (data?.courier_performance || []).filter((c) => {
+      if (tableFilter && c.vehicle_type !== tableFilter) return false;
+      if (!q) return true;
+      return [c.full_name, c.employee_code, c.vehicle_type]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+    if (sortBy === "sla_desc") {
+      list = [...list].sort((a, b) => {
+        const sA = a.total_assigned ? a.delivered / a.total_assigned : 0;
+        const sB = b.total_assigned ? b.delivered / b.total_assigned : 0;
+        return sB - sA;
+      });
+    } else if (sortBy === "count_desc") {
+      list = [...list].sort((a, b) => Number(b.total_assigned || 0) - Number(a.total_assigned || 0));
+    } else if (sortBy === "amount_desc") {
+      list = [...list].sort((a, b) => Number(b.cod_collected || 0) - Number(a.cod_collected || 0));
+    }
+    return list;
+  }, [data?.courier_performance, searchQuery, tableFilter, sortBy]);
+
+  const filteredHubs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    let list = (data?.by_hub || []).filter((h) => {
+      const hSla = h.total_shipments ? (h.delivered / h.total_shipments) * 100 : 0;
+      if (tableFilter === "sla_high" && hSla < 80) return false;
+      if (tableFilter === "sla_low" && hSla >= 80) return false;
+      if (!q) return true;
+      return [h.hub_name, h.hub_code]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+    if (sortBy === "amount_desc") {
+      list = [...list].sort((a, b) => Number(b.total_revenue || 0) - Number(a.total_revenue || 0));
+    } else if (sortBy === "count_desc") {
+      list = [...list].sort((a, b) => Number(b.total_shipments || 0) - Number(a.total_shipments || 0));
+    } else if (sortBy === "sla_desc") {
+      list = [...list].sort((a, b) => {
+        const sA = a.total_shipments ? a.delivered / a.total_shipments : 0;
+        const sB = b.total_shipments ? b.delivered / b.total_shipments : 0;
+        return sB - sA;
+      });
+    } else if (sortBy === "name_asc") {
+      list = [...list].sort((a, b) => String(a.hub_name || "").localeCompare(String(b.hub_name || "")));
+    }
+    return list;
+  }, [data?.by_hub, searchQuery, tableFilter, sortBy]);
 
   const exportCsv = () => {
     if (!data) return;
@@ -203,7 +302,7 @@ export default function LaporanPage() {
       kpiCards = [
         { lbl: "Total Pengiriman Hub", val: `${totalShip} Paket`, sub: `${s.in_progress_count || 0} dalam proses` },
         { lbl: "SLA Keberhasilan Antar", val: `${slaPct}%`, sub: `${delivered} paket selesai` },
-        { lbl: "Gagal Kirim / Retur", val: `${s.failed_or_return_count || 0} Paket`, sub: "Perlu tindak lanjut" },
+        { lbl: "Gagal Kirim dan Retur", val: `${s.failed_or_return_count || 0} Paket`, sub: "Perlu tindak lanjut" },
         { lbl: "Kurir Aktif Bertugas", val: `${(data.courier_performance || []).length} Kurir`, sub: `COD: ${formatRupiah(s.cod_collected || 0)}` },
       ];
       detailTitle = "Rekap Kinerja dan SLA Kurir Hub";
@@ -291,7 +390,7 @@ export default function LaporanPage() {
     </div>
   </div>
   <div class="footer">
-    <div>Dokumen laporan otomatis sistem LacakIn v2.</div>
+    <div>Dokumen laporan otomatis sistem LacakIn.</div>
     <div>Pengesahan: ${esc(user?.full_name || "-")} (${esc(roleLabel)})</div>
   </div>
   <script>window.onload = function () { setTimeout(function () { window.print(); }, 200); };</script>
@@ -329,15 +428,15 @@ export default function LaporanPage() {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-5">
       {/* Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400 mb-1">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400 mb-1 whitespace-nowrap">
             <Link to="/" className="hover:text-blue-600 inline-flex items-center text-slate-500 no-underline">
               <FiHome className="h-3.5 w-3.5" />
             </Link>
-            <span>/</span>
+            <span>›</span>
             <span>Operasional</span>
-            <span>/</span>
+            <span>›</span>
             <span className="text-slate-700 font-bold">Laporan Rekapitulasi</span>
           </div>
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -353,12 +452,12 @@ export default function LaporanPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-center gap-2 w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={exportCsv}
             disabled={!data || loading}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <FiDownload className="h-4 w-4 text-slate-500" />
             Ekspor CSV
@@ -367,7 +466,7 @@ export default function LaporanPage() {
             type="button"
             onClick={handlePrintPdf}
             disabled={!data || loading}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <FiPrinter className="h-4 w-4 text-slate-500" />
             Cetak
@@ -376,7 +475,7 @@ export default function LaporanPage() {
             type="button"
             onClick={downloadServerPdf}
             disabled={!data || loading || pdfBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-blue-700 cursor-pointer disabled:opacity-50"
+            className="col-span-2 sm:col-span-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-blue-700 cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <FiDownload className="h-4 w-4" />
             {pdfBusy ? "Membuat PDF..." : "Unduh PDF"}
@@ -407,7 +506,7 @@ export default function LaporanPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2 text-xs w-full lg:w-auto">
           <input
             type="date"
             value={dateFrom}
@@ -415,9 +514,9 @@ export default function LaporanPage() {
               setPreset("custom");
               setDateFrom(e.target.value);
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+            className="h-9 w-full sm:w-auto rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
           />
-          <span className="text-slate-400 font-bold">s.d.</span>
+          <span className="text-slate-400 font-bold text-center">s.d.</span>
           <input
             type="date"
             value={dateTo}
@@ -425,7 +524,7 @@ export default function LaporanPage() {
               setPreset("custom");
               setDateTo(e.target.value);
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+            className="h-9 w-full sm:w-auto rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
           />
         </div>
       </div>
@@ -459,7 +558,7 @@ export default function LaporanPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiCard icon={FiPackage} tone="blue" label="Total Pengiriman Hub" value={totalShip} sub={`${s.in_progress_count || 0} masih dalam proses`} />
           <KpiCard icon={FiCheckCircle} tone="emerald" label="SLA Keberhasilan Antar" value={`${slaPct}%`} sub={`${delivered} paket berstatus selesai`} />
-          <KpiCard icon={FiTruck} tone="amber" label="Gagal Kirim / Retur" value={s.failed_or_return_count || 0} sub="Perlu tindak lanjut pengawas" />
+          <KpiCard icon={FiTruck} tone="amber" label="Gagal Kirim dan Retur" value={s.failed_or_return_count || 0} sub="Perlu tindak lanjut pengawas" />
           <KpiCard icon={FiUsers} tone="violet" label="Kurir Aktif Bertugas" value={(data?.courier_performance || []).length} sub={`COD Terkumpul: ${formatRupiah(s.cod_collected || 0)}`} />
         </div>
       )}
@@ -473,11 +572,26 @@ export default function LaporanPage() {
         </div>
       )}
 
+      {(role === "supervisor" || role === "admin" || role === "superadmin") && (
+        <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-slate-700 leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <strong className="text-blue-800">Apa itu SLA (Service Level Agreement)?</strong>{" "}
+            SLA adalah persentase tingkat keberhasilan pengiriman paket sampai ke penerima dengan rumus{" "}
+            <span className="font-mono font-bold text-slate-900">(Paket Selesai ÷ Total Paket) × 100%</span>.
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 text-[10.5px] font-bold">
+            <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5">Tinggi ≥ 80%</span>
+            <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5">Cukup 60%–79%</span>
+            <span className="rounded-full bg-rose-100 text-rose-800 px-2.5 py-0.5">Perlu Perhatian &lt; 60%</span>
+          </div>
+        </div>
+      )}
+
       {/* Role-Specific Primary Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-5">
           <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FiBarChart2 className="h-4 w-4 text-blue-600" />
                 <h2 className="text-sm font-extrabold text-slate-900">
@@ -493,7 +607,245 @@ export default function LaporanPage() {
               <span className="text-[11px] font-bold text-slate-400">{periodLabel}</span>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Search, Filter, & Sort Bar */}
+            <div className="px-4 sm:px-5 py-3 border-b border-slate-100 bg-slate-50/60 grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-nowrap items-center gap-2.5">
+              <div className="relative sm:col-span-2 xl:flex-1 xl:min-w-[200px]">
+                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    role === "kurir"
+                      ? "Cari resi, penerima, atau kota..."
+                      : role === "operator"
+                        ? "Cari metode pembayaran..."
+                        : role === "supervisor"
+                          ? "Cari nama kurir, kode, atau armada..."
+                          : "Cari nama hub atau kode cabang..."
+                  }
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                />
+              </div>
+
+              {role === "kurir" && (
+                <select
+                  value={tableFilter}
+                  onChange={(e) => setTableFilter(e.target.value)}
+                  className="h-9 w-full xl:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Semua Status COD</option>
+                  <option value="done">Sudah Selesai</option>
+                  <option value="pending">Masih Tertunda</option>
+                </select>
+              )}
+
+              {role === "operator" && (
+                <select
+                  value={tableFilter}
+                  onChange={(e) => setTableFilter(e.target.value)}
+                  className="h-9 w-full xl:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Semua Metode</option>
+                  {(data?.by_payment || []).map((p) => (
+                    <option key={p.payment_status} value={p.payment_status}>
+                      {p.payment_status}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {role === "supervisor" && (
+                <select
+                  value={tableFilter}
+                  onChange={(e) => setTableFilter(e.target.value)}
+                  className="h-9 w-full xl:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Semua Armada</option>
+                  {supervisorVehicles.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {(role === "admin" || role === "superadmin") && (
+                <select
+                  value={tableFilter}
+                  onChange={(e) => setTableFilter(e.target.value)}
+                  className="h-9 w-full xl:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Semua Performa SLA</option>
+                  <option value="sla_high">SLA Tinggi (≥ 80%)</option>
+                  <option value="sla_low">Perlu Perhatian (&lt; 80%)</option>
+                </select>
+              )}
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="h-9 w-full xl:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              >
+                <option value="default">Urutan Default</option>
+                {role === "kurir" ? (
+                  <>
+                    <option value="amount_desc">Nominal COD Tertinggi</option>
+                    <option value="amount_asc">Nominal COD Terendah</option>
+                  </>
+                ) : role === "operator" ? (
+                  <>
+                    <option value="amount_desc">Nominal Tertinggi</option>
+                    <option value="count_desc">Paket Terbanyak</option>
+                  </>
+                ) : role === "supervisor" ? (
+                  <>
+                    <option value="sla_desc">SLA Tertinggi</option>
+                    <option value="count_desc">Tugas Terbanyak</option>
+                    <option value="amount_desc">COD Terbanyak</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="amount_desc">Omzet Tertinggi</option>
+                    <option value="count_desc">Paket Terbanyak</option>
+                    <option value="sla_desc">SLA Tertinggi</option>
+                    <option value="name_asc">Nama Hub A-Z</option>
+                  </>
+                )}
+              </select>
+
+              <button
+                type="button"
+                onClick={resetTableFilters}
+                className="w-full sm:col-span-2 xl:w-auto xl:ml-auto inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100/80 transition-colors cursor-pointer"
+              >
+                <FiRotateCcw className="h-3.5 w-3.5" />
+                Reset
+              </button>
+            </div>
+
+            {/* Mobile Card View (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {loading ? (
+                <div className="p-8 text-center text-xs text-slate-400">Memuat data rekapitulasi...</div>
+              ) : role === "kurir" ? (
+                filteredCodItems.length ? (
+                  filteredCodItems.map((it) => (
+                    <div key={`m-${it.code}`} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="mono font-bold text-blue-600">{it.code}</span>
+                        <StatusBadge status={it.current_status} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-slate-900">{it.receiver_name || "-"}</div>
+                          <div className="text-[11px] text-slate-500">{it.dest_city || "-"}</div>
+                        </div>
+                        <div className="font-extrabold text-slate-900">{formatRupiah(it.total_cost || 0)}</div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    Tidak ada paket COD yang cocok dengan pencarian atau filter.
+                  </div>
+                )
+              ) : role === "operator" ? (
+                filteredByPayment.length ? (
+                  filteredByPayment.map((p) => (
+                    <div key={`m-${p.payment_status}`} className="p-4 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-extrabold text-slate-900">{p.payment_status}</div>
+                        <div className="text-[11px] text-slate-500">{p.total} paket</div>
+                      </div>
+                      <div className="font-extrabold text-blue-700">{formatRupiah(p.amount || 0)}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    Tidak ada data metode pembayaran yang cocok.
+                  </div>
+                )
+              ) : role === "supervisor" ? (
+                filteredCouriers.length ? (
+                  filteredCouriers.map((c) => {
+                    const cSla = c.total_assigned ? ((c.delivered / c.total_assigned) * 100).toFixed(1) : "0.0";
+                    return (
+                      <div key={`m-${c.id}`} className="p-4 space-y-2 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-extrabold text-slate-900">{c.full_name}</div>
+                            <div className="text-[11px] text-slate-400 mono">
+                              {c.employee_code} · {c.vehicle_type}
+                            </div>
+                          </div>
+                          <span className="rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-blue-700">
+                            SLA {cSla}%
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2 text-center">
+                          <div>
+                            <div className="text-[10px] text-slate-400">Tugas</div>
+                            <div className="font-bold text-slate-900">{c.total_assigned}</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] text-slate-400">Selesai</div>
+                            <div className="font-bold text-emerald-700">{c.delivered}</div>
+                          </div>
+                          <div>
+                            <div className="text-[10px] text-slate-400">COD</div>
+                            <div className="font-bold text-slate-900">{formatRupiah(c.cod_collected || 0)}</div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    Tidak ada kurir yang cocok dengan pencarian atau filter.
+                  </div>
+                )
+              ) : filteredHubs.length ? (
+                filteredHubs.map((h) => {
+                  const hSla = h.total_shipments ? ((h.delivered / h.total_shipments) * 100).toFixed(1) : "0.0";
+                  return (
+                    <div key={`m-${h.hub_code}`} className="p-4 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-slate-900 truncate">{h.hub_name}</div>
+                          <div className="text-[11px] text-slate-400 mono">{h.hub_code}</div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-extrabold text-blue-700">{formatRupiah(h.total_revenue || 0)}</div>
+                          <div className="text-[11px] font-bold text-emerald-700">SLA {hSla}%</div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50/80 border border-slate-100 p-2 text-center">
+                        <div>
+                          <div className="text-[10px] text-slate-400">Paket</div>
+                          <div className="font-bold text-slate-900">{h.total_shipments}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-400">Ongkir</div>
+                          <div className="font-bold text-slate-700">{formatRupiah(h.shipping_revenue || 0)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-400">Asuransi</div>
+                          <div className="font-bold text-slate-700">{formatRupiah(h.insurance_revenue || 0)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="p-8 text-center text-xs text-slate-400">
+                  Tidak ada hub yang cocok dengan pencarian atau filter.
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               {loading ? (
                 <div className="p-8 text-center text-xs text-slate-400">Memuat data rekapitulasi...</div>
               ) : role === "kurir" ? (
@@ -508,8 +860,8 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(data?.cod_items || []).length ? (
-                      data.cod_items.map((it) => (
+                    {filteredCodItems.length ? (
+                      filteredCodItems.map((it) => (
                         <tr key={it.code} className="hover:bg-slate-50/70">
                           <td className="py-3 px-4 mono font-bold text-blue-600 whitespace-nowrap">{it.code}</td>
                           <td className="py-3 px-3 font-semibold text-slate-800">{it.receiver_name || "-"}</td>
@@ -519,7 +871,7 @@ export default function LaporanPage() {
                         </tr>
                       ))
                     ) : (
-                      <tr><td colSpan={5} className="p-8 text-center text-slate-400">Tidak ada paket COD pada periode ini.</td></tr>
+                      <tr><td colSpan={5} className="p-8 text-center text-slate-400">Tidak ada paket COD yang cocok dengan pencarian atau filter.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -533,13 +885,17 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(data?.by_payment || []).map((p) => (
-                      <tr key={p.payment_status} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-extrabold text-slate-900">{p.payment_status}</td>
-                        <td className="py-3 px-3 text-right font-semibold text-slate-700">{p.total} paket</td>
-                        <td className="py-3 px-4 text-right font-extrabold text-blue-700">{formatRupiah(p.amount || 0)}</td>
-                      </tr>
-                    ))}
+                    {filteredByPayment.length ? (
+                      filteredByPayment.map((p) => (
+                        <tr key={p.payment_status} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-extrabold text-slate-900">{p.payment_status}</td>
+                          <td className="py-3 px-3 text-right font-semibold text-slate-700">{p.total} paket</td>
+                          <td className="py-3 px-4 text-right font-extrabold text-blue-700">{formatRupiah(p.amount || 0)}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr><td colSpan={3} className="p-8 text-center text-slate-400">Tidak ada data metode pembayaran yang cocok.</td></tr>
+                    )}
                   </tbody>
                 </table>
               ) : role === "supervisor" ? (
@@ -555,8 +911,8 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(data?.courier_performance || []).length ? (
-                      data.courier_performance.map((c) => {
+                    {filteredCouriers.length ? (
+                      filteredCouriers.map((c) => {
                         const cSla = c.total_assigned ? ((c.delivered / c.total_assigned) * 100).toFixed(1) : "0.0";
                         return (
                           <tr key={c.id} className="hover:bg-slate-50/70">
@@ -573,7 +929,7 @@ export default function LaporanPage() {
                         );
                       })
                     ) : (
-                      <tr><td colSpan={6} className="p-8 text-center text-slate-400">Belum ada penugasan kurir pada periode ini.</td></tr>
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-400">Tidak ada kurir yang cocok dengan pencarian atau filter.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -581,7 +937,7 @@ export default function LaporanPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
                     <tr>
-                      <th className="py-3 px-4">Hub / Cabang</th>
+                      <th className="py-3 px-4">Hub dan Cabang</th>
                       <th className="py-3 px-3 text-right">Paket</th>
                       <th className="py-3 px-3 text-right">SLA</th>
                       <th className="py-3 px-3 text-right">Ongkir</th>
@@ -590,22 +946,26 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(data?.by_hub || []).map((h) => {
-                      const hSla = h.total_shipments ? ((h.delivered / h.total_shipments) * 100).toFixed(1) : "0.0";
-                      return (
-                        <tr key={h.hub_code} className="hover:bg-slate-50/70">
-                          <td className="py-3 px-4">
-                            <div className="font-extrabold text-slate-900">{h.hub_name}</div>
-                            <div className="text-[11px] text-slate-400 mono">{h.hub_code}</div>
-                          </td>
-                          <td className="py-3 px-3 text-right font-bold">{h.total_shipments}</td>
-                          <td className="py-3 px-3 text-right font-extrabold text-emerald-700">{hSla}%</td>
-                          <td className="py-3 px-3 text-right text-slate-700">{formatRupiah(h.shipping_revenue || 0)}</td>
-                          <td className="py-3 px-3 text-right text-slate-700">{formatRupiah(h.insurance_revenue || 0)}</td>
-                          <td className="py-3 px-4 text-right font-extrabold text-blue-700 whitespace-nowrap">{formatRupiah(h.total_revenue || 0)}</td>
-                        </tr>
-                      );
-                    })}
+                    {filteredHubs.length ? (
+                      filteredHubs.map((h) => {
+                        const hSla = h.total_shipments ? ((h.delivered / h.total_shipments) * 100).toFixed(1) : "0.0";
+                        return (
+                          <tr key={h.hub_code} className="hover:bg-slate-50/70">
+                            <td className="py-3 px-4">
+                              <div className="font-extrabold text-slate-900">{h.hub_name}</div>
+                              <div className="text-[11px] text-slate-400 mono">{h.hub_code}</div>
+                            </td>
+                            <td className="py-3 px-3 text-right font-bold">{h.total_shipments}</td>
+                            <td className="py-3 px-3 text-right font-extrabold text-emerald-700">{hSla}%</td>
+                            <td className="py-3 px-3 text-right text-slate-700">{formatRupiah(h.shipping_revenue || 0)}</td>
+                            <td className="py-3 px-3 text-right text-slate-700">{formatRupiah(h.insurance_revenue || 0)}</td>
+                            <td className="py-3 px-4 text-right font-extrabold text-blue-700 whitespace-nowrap">{formatRupiah(h.total_revenue || 0)}</td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr><td colSpan={6} className="p-8 text-center text-slate-400">Tidak ada hub yang cocok dengan pencarian atau filter.</td></tr>
+                    )}
                   </tbody>
                 </table>
               )}
@@ -621,7 +981,33 @@ export default function LaporanPage() {
                 </div>
                 <span className="text-[11px] font-bold text-slate-400">10 tugas terakhir</span>
               </div>
-              <div className="overflow-x-auto">
+              {/* Mobile Card View (< md) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {(data?.recent_deliveries || []).length ? (
+                  data.recent_deliveries.map((d) => (
+                    <div key={`mr-${d.code}`} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="mono font-bold text-blue-600">{d.code}</span>
+                        <StatusBadge status={d.current_status} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-slate-900">{d.receiver_name || "-"}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {d.dest_city || "-"} · {d.service_code || "REG"} ({d.package_type || "Umum"})
+                          </div>
+                        </div>
+                        <span className="font-bold text-slate-700">{d.payment_status}</span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-6 text-center text-xs text-slate-400">Belum ada riwayat pengantaran.</div>
+                )}
+              </div>
+
+              {/* Desktop Table (md+) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
                     <tr>
@@ -726,11 +1112,11 @@ export default function LaporanPage() {
                 <span className="font-extrabold text-emerald-700">{delivered} paket ({slaPct}%)</span>
               </div>
               <div className="py-2 flex items-center justify-between gap-2">
-                <span className="text-slate-600 font-semibold">Dalam Proses / Transit</span>
+                <span className="text-slate-600 font-semibold">Sedang Dalam Proses</span>
                 <span className="font-extrabold text-blue-700">{s.in_progress_count || 0} paket</span>
               </div>
               <div className="py-2 flex items-center justify-between gap-2">
-                <span className="text-slate-600 font-semibold">Gagal Kirim / Retur</span>
+                <span className="text-slate-600 font-semibold">Gagal Kirim dan Retur</span>
                 <span className="font-extrabold text-rose-700">{s.failed_or_return_count || 0} paket</span>
               </div>
             </div>

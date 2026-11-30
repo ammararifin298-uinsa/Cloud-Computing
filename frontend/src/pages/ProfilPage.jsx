@@ -176,7 +176,7 @@ export default function ProfilPage() {
       </div>
 
       {/* 4 TOP NAVIGATION TABS */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2 w-full md:w-auto">
         {[
           { id: "profile", label: "Informasi Profil", icon: FiUser },
           { id: "security", label: "Keamanan Akun", icon: FiShield },
@@ -190,7 +190,7 @@ export default function ProfilPage() {
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer ${active
+              className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl px-3.5 sm:px-4 text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${active
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
                 : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
                 }`}
@@ -371,7 +371,7 @@ export default function ProfilPage() {
                     <span className="font-bold text-blue-700">{ROLE_LABEL[me.role] || me.role}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">Gerai / Penempatan</span>
+                    <span className="text-slate-500">Gerai Penempatan</span>
                     <span className="font-bold text-slate-900">{me.station || "-"}</span>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -822,7 +822,7 @@ export default function ProfilPage() {
                   ctx.setLineDash([]);
 
                   const fields = [
-                    { lbl: "UNIT / HUB PENUGASAN", val: me.station || me.hub_name || "DC Rungkut, Surabaya", x: 48, y: 462 },
+                    { lbl: "UNIT ATAU HUB PENUGASAN", val: me.station || me.hub_name || "DC Rungkut, Surabaya", x: 48, y: 462 },
                     { lbl: "DEPARTEMEN", val: me.department || "Operasional", x: 540, y: 462 },
                     { lbl: "NO. TELEPON", val: me.phone || "-", x: 48, y: 548 },
                     { lbl: "STATUS KEPEGAWAIAN", val: `${me.employment_status || "PKWTT"} - Aktif`, x: 540, y: 548 },

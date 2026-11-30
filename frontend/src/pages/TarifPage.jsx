@@ -13,6 +13,7 @@ import {
   FiShield,
   FiSliders,
   FiTag,
+  FiTruck,
   FiZap,
 } from "react-icons/fi";
 import { apiFetch, formatRupiah } from "../lib/api.js";
@@ -188,6 +189,8 @@ export default function TarifPage() {
       const payload = {
         origin_city_id: Number(form.origin_city_id),
         dest_city_id: Number(form.dest_city_id),
+        origin_district_id: form.origin_district_id ? Number(form.origin_district_id) : null,
+        dest_district_id: form.dest_district_id ? Number(form.dest_district_id) : null,
         weight_kg: Number(form.weight_kg),
         length_cm: Number(form.length_cm || 0),
         width_cm: Number(form.width_cm || 0),
@@ -277,7 +280,7 @@ export default function TarifPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="origin-city" className="text-xs font-bold text-slate-700">
-                Kota / Kabupaten Asal
+                Kota atau Kabupaten Asal
               </label>
               <div className="relative">
                 <FiMapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-600" />
@@ -326,7 +329,7 @@ export default function TarifPage() {
                   onChange={(e) => setForm({ ...form, origin_village_id: e.target.value })}
                   className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="">-- Pilih Kelurahan / Desa Asal --</option>
+                  <option value="">-- Pilih Kelurahan atau Desa Asal --</option>
                   {originVillages.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name}
@@ -338,7 +341,7 @@ export default function TarifPage() {
 
             <div className="space-y-1.5">
               <label htmlFor="dest-city" className="text-xs font-bold text-slate-700">
-                Kota / Kabupaten Tujuan
+                Kota atau Kabupaten Tujuan
               </label>
               <div className="relative">
                 <FiMapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-600" />
@@ -387,7 +390,7 @@ export default function TarifPage() {
                   onChange={(e) => setForm({ ...form, dest_village_id: e.target.value })}
                   className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="">-- Pilih Kelurahan / Desa Tujuan --</option>
+                  <option value="">-- Pilih Kelurahan atau Desa Tujuan --</option>
                   {destVillages.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name}
@@ -458,15 +461,26 @@ export default function TarifPage() {
               />
               Tambahkan asuransi barang
             </label>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              <strong>Asuransi Barang</strong> melindungi paket dari risiko kehilangan atau kerusakan selama pengiriman.
+              Premi dihitung dari <strong>Nilai Barang × Tarif Premi</strong>: <strong>0,20%</strong> (REG, EXP, KRG) dan <strong>0,30%</strong> (SDY),
+              dengan <strong>minimum premi Rp 2.500</strong> dan <strong>maks. nilai barang Rp 50.000.000</strong> (tidak mencakup uang tunai, perhiasan emas, atau barang mudah terbakar).
+            </p>
             {form.use_insurance && (
               <input
-                type="number"
-                min="0"
-                step="1000"
-                placeholder="Nilai barang (Rp)"
-                value={form.declared_value}
-                onChange={(e) => setForm({ ...form, declared_value: e.target.value })}
-                className="h-9 w-full sm:w-44 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+                type="text"
+                inputMode="numeric"
+                placeholder="Nilai barang (mis. 1.000.000)"
+                value={
+                  String(form.declared_value ?? "").replace(/\D/g, "")
+                    ? Number(String(form.declared_value).replace(/\D/g, "")).toLocaleString("id-ID")
+                    : ""
+                }
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "");
+                  setForm({ ...form, declared_value: digits });
+                }}
+                className="h-9 w-full sm:w-48 rounded-lg border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
               />
             )}
           </div>
@@ -538,6 +552,36 @@ export default function TarifPage() {
               })}
             </div>
           </div>
+
+          {/* Panduan Penentuan Armada dan Berat Tagih */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FiTruck className="h-4 w-4 text-blue-600" />
+                <h3 className="text-sm font-extrabold text-slate-900">Ketentuan Armada dan Berat Tagih</h3>
+              </div>
+              <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700">
+                Otomatis
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1">
+                <div className="font-extrabold text-slate-900">Sepeda Motor (REG, EXP, SDY)</div>
+                <div className="text-[11px] text-slate-600 leading-relaxed">
+                  Berat tagih maks. <strong>20 kg</strong> dan sisi terpanjang maks. <strong>50 cm</strong>.
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1">
+                <div className="font-extrabold text-slate-900">Mobil Van atau Kargo (KRG)</div>
+                <div className="text-[11px] text-slate-600 leading-relaxed">
+                  Berat <strong>21 sampai 200 kg</strong> atau sisi terpanjang <strong>di atas 50 cm</strong>, dialihkan otomatis ke Kargo.
+                </div>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed">
+              Berat tagih mengambil nilai terbesar antara berat aktual dan berat volume (<span className="font-mono font-bold text-slate-800">p × l × t ÷ 6.000</span>). Premi asuransi opsional sebesar <strong>0,20%</strong> (REG, EXP, KRG) atau <strong>0,30%</strong> (SDY) dari nilai barang.
+            </div>
+          </div>
         </div>
 
         {/* Right 6 Cols: Hasil Estimasi Tarif */}
@@ -550,7 +594,9 @@ export default function TarifPage() {
               <h2 className="text-lg font-extrabold text-slate-900">Hasil Estimasi Tarif</h2>
               <p className="text-xs text-slate-500 truncate">
                 {result
-                  ? `${result.origin_city}, Jawa Timur → ${result.dest_city}, Jawa Timur · Berat: ${form.weight_kg} kg`
+                  ? `${result.origin_city} → ${result.dest_city} · ${result.route_scope_label || "Jawa Timur"}${
+                      result.estimated_distance_km ? ` (±${result.estimated_distance_km} km)` : ""
+                    } · Berat: ${form.weight_kg} kg`
                   : "Pilih kota asal, tujuan, dan berat untuk melihat rincian tarif."}
               </p>
             </div>
@@ -563,11 +609,20 @@ export default function TarifPage() {
                 const meta = SERVICE_META[q.service_code] || SERVICE_META.REG;
                 const SIcon = meta.icon;
                 const etaLabel =
-                  q.eta_min_days === q.eta_max_days
+                  q.eta_label ||
+                  (q.eta_min_days === q.eta_max_days
                     ? q.eta_min_days === 0
-                      ? "Est. Hari yang sama"
+                      ? "Tiba Hari Ini"
                       : `Est. ${q.eta_min_days} hari`
-                    : `Est. ${q.eta_min_days}-${q.eta_max_days} hari`;
+                    : `Est. ${q.eta_min_days}-${q.eta_max_days} hari`);
+                const dynamicDesc =
+                  q.route_scope !== "INTER_CITY"
+                    ? q.service_code === "EXP"
+                      ? "Pengiriman prioritas dalam kota dengan penanganan cepat."
+                      : q.service_code === "REG"
+                        ? "Pengiriman ekonomis dalam kota maupun antar kecamatan."
+                        : meta.desc
+                    : meta.desc;
                 return (
                   <button
                     key={q.service_code}
@@ -581,11 +636,11 @@ export default function TarifPage() {
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       <span
-                        className={`mt-0.5 sm:mt-0 h-5 w-5 shrink-0 rounded-full border-2 grid place-items-center ${
+                        className={`mt-2.5 sm:mt-0 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                           active ? "border-blue-600" : "border-slate-300"
                         }`}
                       >
-                        {active && <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />}
+                        {active && <span className="block h-2.5 w-2.5 rounded-full bg-blue-600" />}
                       </span>
 
                       <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${meta.iconCls}`}>
@@ -596,10 +651,16 @@ export default function TarifPage() {
                         <div className="text-sm font-extrabold text-slate-900">
                           {q.service_code} - {q.service_name}
                         </div>
-                        <div className="text-xs text-slate-500 leading-snug">{meta.desc}</div>
-                        <div className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                          Berat tagih: {q.chargeable_weight_kg} kg
-                          {q.insurance_cost > 0 ? ` · Asuransi ${formatRupiah(q.insurance_cost)}` : ""}
+                        <div className="text-xs text-slate-500 leading-snug">{dynamicDesc}</div>
+                        <div className="text-[11px] font-semibold text-slate-500 mt-1 space-y-0.5">
+                          <div>
+                            Berat tagih: {q.chargeable_weight_kg} kg
+                            {q.distance_surcharge > 0 ? ` · Biaya jarak +${formatRupiah(q.distance_surcharge)}` : ""}
+                            {q.insurance_cost > 0 ? ` · Asuransi ${formatRupiah(q.insurance_cost)}` : ""}
+                          </div>
+                          {q.transport_mode_label && (
+                            <div className="text-blue-700 font-bold">{q.transport_mode_label}</div>
+                          )}
                         </div>
                       </div>
                     </div>

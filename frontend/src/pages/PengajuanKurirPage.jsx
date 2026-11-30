@@ -60,8 +60,42 @@ const DEFAULT_CHECKLIST = [
   { id: "docs", label: "Dokumen lengkap dan valid", checked: true },
   { id: "vehicle", label: "Kepemilikan kendaraan terverifikasi", checked: true },
   { id: "bank", label: "Rekening atas nama pemohon", checked: true },
-  { id: "unique", label: "Tidak terdaftar sebagai kurir aktif", checked: false },
+  { id: "unique", label: "Tidak terdaftar sebagai kurir aktif ganda", checked: true },
 ];
+
+function buildChecklistForApplicant(app) {
+  if (!app) return DEFAULT_CHECKLIST;
+  const status = app.appStatus || app.review_status || (app.is_active ? "approved" : "pending");
+  if (status === "approved") {
+    return DEFAULT_CHECKLIST.map((item) => ({ ...item, checked: true }));
+  }
+  if (status === "rejected") {
+    return [
+      { id: "ktp", label: "Data diri sesuai KTP", checked: true },
+      { id: "docs", label: "Dokumen lengkap dan valid", checked: false },
+      { id: "vehicle", label: "Kepemilikan kendaraan terverifikasi", checked: false },
+      { id: "bank", label: "Rekening atas nama pemohon", checked: true },
+      { id: "unique", label: "Tidak terdaftar sebagai kurir aktif ganda", checked: false },
+    ];
+  }
+  if (status === "revision") {
+    return [
+      { id: "ktp", label: "Data diri sesuai KTP", checked: true },
+      { id: "docs", label: "Dokumen lengkap dan valid", checked: false },
+      { id: "vehicle", label: "Kepemilikan kendaraan terverifikasi", checked: true },
+      { id: "bank", label: "Rekening atas nama pemohon", checked: true },
+      { id: "unique", label: "Tidak terdaftar sebagai kurir aktif ganda", checked: true },
+    ];
+  }
+  // pending: sedang direview
+  return [
+    { id: "ktp", label: "Data diri sesuai KTP", checked: true },
+    { id: "docs", label: "Dokumen lengkap dan valid", checked: (app.uploadedDocsCount || 0) >= 4 },
+    { id: "vehicle", label: "Kepemilikan kendaraan terverifikasi", checked: Boolean(app.license_plate || app.vehicle_type) },
+    { id: "bank", label: "Rekening atas nama pemohon", checked: true },
+    { id: "unique", label: "Tidak terdaftar sebagai kurir aktif ganda", checked: false },
+  ];
+}
 
 export default function PengajuanKurirPage() {
   const { user, showToast } = useAuth();
@@ -264,12 +298,12 @@ export default function PengajuanKurirPage() {
               : "Saat Ini",
             text:
               status === "approved"
-                ? `Disetujui dan diaktifkan oleh ${u.reviewed_by_name || "Admin / Supervisor"}.`
+                ? `Disetujui dan diaktifkan oleh ${u.reviewed_by_name || "Pejabat Verifikator"}.`
                 : status === "rejected"
-                ? `Ditolak oleh ${u.reviewed_by_name || "Admin / Supervisor"}${u.review_note ? `: ${u.review_note}` : "."}`
+                ? `Ditolak oleh ${u.reviewed_by_name || "Pejabat Verifikator"}${u.review_note ? `: ${u.review_note}` : "."}`
                 : status === "revision"
-                ? `Diminta perbaikan oleh ${u.reviewed_by_name || "Admin / Supervisor"}${u.review_note ? `: ${u.review_note}` : "."}`
-                : `Menunggu verifikasi dokumen oleh Admin / Supervisor.`,
+                ? `Diminta perbaikan oleh ${u.reviewed_by_name || "Pejabat Verifikator"}${u.review_note ? `: ${u.review_note}` : "."}`
+                : `Menunggu verifikasi dokumen oleh pejabat verifikator.`,
             state: status === "pending" ? "active" : "done",
           },
         ],
@@ -318,6 +352,21 @@ export default function PengajuanKurirPage() {
     return filteredApps.find((a) => a.id === selectedId) || filteredApps[0];
   }, [filteredApps, selectedId]);
 
+  useEffect(() => {
+    if (!selectedApp) return;
+    setChecklist(buildChecklistForApplicant(selectedApp));
+    setReviewerNote(
+      selectedApp.note ||
+        (selectedApp.appStatus === "approved"
+          ? "Seluruh berkas, identitas KTP, kendaraan, dan validasi akun kurir telah diverifikasi lengkap serta disetujui."
+          : selectedApp.appStatus === "rejected"
+          ? "Pengajuan ditolak karena dokumen atau kualifikasi kendaraan tidak memenuhi standar operasional."
+          : selectedApp.appStatus === "revision"
+          ? "Mohon unggah ulang foto dokumen yang buram atau lengkapi berkas kendaraan."
+          : "Data dan dokumen sedang ditinjau. Pastikan seluruh 5 poin checklist terpenuhi sebelum menyetujui.")
+    );
+  }, [selectedApp?.id, selectedApp?.appStatus]);
+
   const checkedCount = checklist.filter((c) => c.checked).length;
 
   function toggleChecklistItem(id) {
@@ -359,6 +408,9 @@ export default function PengajuanKurirPage() {
           : `Permintaan perbaikan dikirim ke ${selectedApp.full_name}.`,
         "success"
       );
+      if (nextStatus === "approved") {
+        setChecklist(DEFAULT_CHECKLIST.map((item) => ({ ...item, checked: true })));
+      }
       await loadUsers();
       setModalAction(null);
     } catch (err) {
@@ -402,7 +454,7 @@ export default function PengajuanKurirPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs sm:text-sm font-extrabold text-white shadow-sm cursor-pointer"
+                className="inline-flex min-h-[42px] w-full lg:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs sm:text-sm font-extrabold text-white shadow-sm cursor-pointer"
               >
                 <FiPlus className="h-4 w-4" />
                 <span>Tambah Kurir</span>
@@ -475,7 +527,7 @@ export default function PengajuanKurirPage() {
           {
             label: "Ditolak",
             value: counts.rejected,
-            sub: "Tidak memenuhi syarat",
+            sub: "Berkas tidak lolos",
             icon: FiXCircle,
             cls: "bg-rose-50/40 border-rose-200/80",
             iconCls: "bg-rose-100 text-rose-600",
@@ -488,12 +540,14 @@ export default function PengajuanKurirPage() {
             cls: "bg-violet-50/40 border-violet-200/80",
             iconCls: "bg-violet-100 text-violet-600",
           },
-        ].map((kpi) => {
+        ].map((kpi, idx) => {
           const Icon = kpi.icon;
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl border p-4 shadow-xs flex items-center gap-3 ${kpi.cls}`}
+              className={`rounded-2xl border p-4 shadow-xs flex items-center gap-3 ${kpi.cls} ${
+                idx === 4 ? "col-span-2 sm:col-span-2 lg:col-span-1" : ""
+              }`}
             >
               <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${kpi.iconCls}`}>
                 <Icon className="h-5 w-5" />
@@ -511,32 +565,35 @@ export default function PengajuanKurirPage() {
       </div>
 
       {/* STATUS FILTER TABS */}
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { id: "all", label: `Semua (${counts.total})`, icon: FiUsers },
-          { id: "pending", label: `Menunggu Review (${counts.pending})`, icon: FiClock },
-          { id: "approved", label: `Disetujui (${counts.approved})`, icon: FiCheckCircle },
-          { id: "rejected", label: `Ditolak (${counts.rejected})`, icon: FiXCircle },
-          { id: "revision", label: `Perlu Perbaikan (${counts.revision})`, icon: FiEdit3 },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all cursor-pointer ${
-                active
-                  ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
-                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="relative min-w-0">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pr-8 lg:pr-0 flex-nowrap lg:flex-wrap">
+          {[
+            { id: "all", label: `Semua (${counts.total})`, icon: FiUsers },
+            { id: "pending", label: `Menunggu Review (${counts.pending})`, icon: FiClock },
+            { id: "approved", label: `Disetujui (${counts.approved})`, icon: FiCheckCircle },
+            { id: "rejected", label: `Ditolak (${counts.rejected})`, icon: FiXCircle },
+            { id: "revision", label: `Perlu Perbaikan (${counts.revision})`, icon: FiEdit3 },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all cursor-pointer ${
+                  active
+                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#f3f6fc] to-transparent sm:hidden" />
       </div>
 
       {/* SPLIT MASTER-DETAIL GRID */}
@@ -544,8 +601,8 @@ export default function PengajuanKurirPage() {
         {/* LEFT TABLE COLUMN */}
         <div className="xl:col-span-7 rounded-3xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
           {/* Search & Filter Toolbar */}
-          <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[200px]">
+          <div className="p-4 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5">
+            <div className="relative sm:col-span-2 lg:flex-1 lg:min-w-[200px]">
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
               <input
                 type="text"
@@ -559,9 +616,9 @@ export default function PengajuanKurirPage() {
             <select
               value={cityFilter}
               onChange={(e) => setCityFilter(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-full lg:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
             >
-              <option value="">Semua Gerai / Domisili</option>
+              <option value="">Semua Gerai Penempatan</option>
               {stations.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -572,21 +629,81 @@ export default function PengajuanKurirPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-full lg:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
             >
               <option value="newest">Urutkan: Terbaru</option>
               <option value="oldest">Urutkan: Terlama</option>
             </select>
           </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto">
+          {/* Mobile Card List (< md) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="py-10 text-center text-xs text-slate-500 font-medium">
+                Memuat daftar pengajuan kurir...
+              </div>
+            ) : filteredApps.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500 font-medium">
+                Tidak ada data pengajuan yang sesuai filter.
+              </div>
+            ) : (
+              filteredApps.map((app) => {
+                const isSelected = selectedApp?.id === app.id;
+                const meta = STATUS_META[app.appStatus] || STATUS_META.pending;
+                return (
+                  <div
+                    key={`m-${app.id}`}
+                    onClick={() => setSelectedId(app.id)}
+                    className={`p-4 space-y-2.5 text-xs cursor-pointer transition-colors ${
+                      isSelected ? "bg-blue-50/75" : "hover:bg-slate-50/80"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-extrabold text-blue-700">
+                          {(app.full_name || "K").slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-slate-900 truncate">{app.full_name}</div>
+                          <div className="font-mono text-[11px] font-bold text-blue-600">{app.employee_code}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${meta.badgeCls}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${meta.dotCls}`} />
+                        {meta.label}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                        <FiMapPin className="h-3 w-3 text-blue-500 shrink-0" />
+                        {app.station || "-"}
+                      </span>
+                      <span>
+                        {app.created_at
+                          ? new Date(app.created_at).toLocaleDateString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "-"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-4">#ID</th>
                   <th className="py-3 px-3">Nama Pemohon</th>
-                  <th className="py-3 px-3">Gerai / Domisili</th>
+                  <th className="py-3 px-3">Gerai Penempatan</th>
                   <th className="py-3 px-3">Tanggal Daftar</th>
                   <th className="py-3 px-4">Status</th>
                 </tr>
@@ -712,7 +829,7 @@ export default function PengajuanKurirPage() {
 
                 <div className="space-y-1 text-[11.5px] sm:border-l sm:border-slate-200 sm:pl-3">
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">Gerai / Hub</span>
+                    <span className="text-slate-500">Gerai atau Hub</span>
                     <span className="font-bold text-slate-800">{selectedApp.hub_name || selectedApp.station || "-"}</span>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -793,10 +910,20 @@ export default function PengajuanKurirPage() {
                           className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                             selectedApp.is_active
                               ? "bg-emerald-50 text-emerald-700"
+                              : selectedApp.appStatus === "rejected"
+                              ? "bg-rose-50 text-rose-700"
+                              : selectedApp.appStatus === "revision"
+                              ? "bg-violet-50 text-violet-700"
                               : "bg-amber-50 text-amber-700"
                           }`}
                         >
-                          {selectedApp.is_active ? "Aktif Bertugas" : "Menunggu / Nonaktif"}
+                          {selectedApp.is_active
+                            ? "Aktif Bertugas"
+                            : selectedApp.appStatus === "rejected"
+                            ? "Nonaktif (Pengajuan Ditolak)"
+                            : selectedApp.appStatus === "revision"
+                            ? "Menunggu Perbaikan Berkas"
+                            : "Menunggu Verifikasi"}
                         </span>
                       </div>
                     </div>
@@ -858,13 +985,18 @@ export default function PengajuanKurirPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {[
                     { name: "Foto KTP Asli", url: selectedApp.doc_ktp_url },
-                    { name: "SIM C / SIM A Aktif", url: selectedApp.doc_sim_url },
+                    { name: "SIM C atau SIM A Aktif", url: selectedApp.doc_sim_url },
                     { name: "STNK Kendaraan", url: selectedApp.doc_stnk_url },
                     { name: "Swafoto dengan KTP", url: selectedApp.doc_selfie_url },
-                  ].map((doc) => (
+                    { name: "Foto Buku Tabungan", url: selectedApp.doc_bank_book_url },
+                  ].map((doc, idx, arr) => {
+                    const isLoneLast = arr.length % 2 === 1 && idx === arr.length - 1;
+                    return (
                     <div
                       key={doc.name}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
+                      className={`rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 ${
+                        isLoneLast ? "sm:col-span-2" : ""
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-extrabold text-slate-900">{doc.name}</div>
@@ -892,16 +1024,21 @@ export default function PengajuanKurirPage() {
                           <img
                             src={doc.url}
                             alt={doc.name}
-                            className="aspect-[3/2] w-full object-cover"
+                            className={`w-full object-cover ${isLoneLast ? "aspect-[3/1]" : "aspect-[3/2]"}`}
                           />
                         </button>
                       ) : (
-                        <div className="flex aspect-[3/2] w-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-[11px] font-semibold text-slate-400">
+                        <div
+                          className={`flex w-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-[11px] font-semibold text-slate-400 ${
+                            isLoneLast ? "aspect-[3/1]" : "aspect-[3/2]"
+                          }`}
+                        >
                           Tidak ada lampiran foto
                         </div>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -928,7 +1065,7 @@ export default function PengajuanKurirPage() {
               )}
 
               {/* Status-Aware Review Action Bar */}
-              {selectedApp.review_status === "approved" ? (
+              {selectedApp.appStatus === "approved" ? (
                 <div className="space-y-2.5 pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
                     <div className="flex items-center gap-2 font-extrabold text-emerald-800">
@@ -954,11 +1091,11 @@ export default function PengajuanKurirPage() {
                       className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 text-xs font-extrabold text-rose-700 cursor-pointer"
                     >
                       <FiX className="h-3.5 w-3.5" />
-                      <span>Nonaktifkan / Tolak</span>
+                      <span>Nonaktifkan Kurir</span>
                     </button>
                   </div>
                 </div>
-              ) : selectedApp.review_status === "rejected" ? (
+              ) : selectedApp.appStatus === "rejected" ? (
                 <div className="space-y-2.5 pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2 text-xs font-bold text-rose-800">
                     <span>Pengajuan Ditolak</span>
@@ -983,7 +1120,7 @@ export default function PengajuanKurirPage() {
                     </button>
                   </div>
                 </div>
-              ) : selectedApp.review_status === "revision" ? (
+              ) : selectedApp.appStatus === "revision" ? (
                 <div className="space-y-2.5 pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50/70 px-3.5 py-2 text-xs font-bold text-violet-800">
                     <span>Menunggu Perbaikan Berkas Kurir</span>
@@ -1218,7 +1355,7 @@ export default function PengajuanKurirPage() {
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Gerai / Hub Penempatan *</label>
+                <label className="block font-bold text-slate-700 mb-1">Gerai atau Hub Penempatan *</label>
                 <select
                   required
                   value={courierForm.hub_id}
@@ -1232,7 +1369,7 @@ export default function PengajuanKurirPage() {
                   }}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3"
                 >
-                  <option value="">-- Pilih Gerai / Hub --</option>
+                  <option value="">-- Pilih Gerai atau Hub --</option>
                   {hubs.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.name} ({h.city_name})
@@ -1241,13 +1378,13 @@ export default function PengajuanKurirPage() {
                 </select>
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Kota / Kabupaten Domisili</label>
+                <label className="block font-bold text-slate-700 mb-1">Kota atau Kabupaten Domisili</label>
                 <select
                   value={courierForm.city_id}
                   onChange={(e) => setCourierForm({ ...courierForm, city_id: e.target.value })}
                   className="h-10 w-full rounded-xl border border-slate-200 px-3"
                 >
-                  <option value="">-- Pilih Kota / Kab --</option>
+                  <option value="">-- Pilih Kota atau Kab --</option>
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -1265,8 +1402,8 @@ export default function PengajuanKurirPage() {
                   className="h-10 w-full rounded-xl border border-slate-200 px-3"
                 >
                   <option value="Sepeda Motor">Sepeda Motor</option>
-                  <option value="Mobil Van / Blind Van">Mobil Van / Blind Van</option>
-                  <option value="Pick Up / Box">Pick Up / Box</option>
+                  <option value="Mobil Van / Blind Van">Mobil Van atau Blind Van</option>
+                  <option value="Pick Up / Box">Pick Up atau Box</option>
                 </select>
               </div>
               <div>
@@ -1313,7 +1450,7 @@ export default function PengajuanKurirPage() {
                 <input
                   value={courierForm.sim_number}
                   onChange={(e) => setCourierForm({ ...courierForm, sim_number: e.target.value })}
-                  placeholder="Nomor SIM C / A"
+                  placeholder="Nomor SIM C atau A"
                   className="h-10 w-full rounded-xl border border-slate-200 px-3 font-mono"
                 />
               </div>

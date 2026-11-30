@@ -1,6 +1,6 @@
 FROM postgres:16-alpine
 
-RUN mkdir -p /backups
+RUN apk add --no-cache rclone && mkdir -p /backups
 
 COPY backup.sh /backup.sh
 COPY restore.sh /restore.sh

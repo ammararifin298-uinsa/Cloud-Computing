@@ -751,7 +751,9 @@ body {
   .lacak-hero { padding: 26px 20px; }
   .auth-form-panel { padding: 24px 20px; }
   .grid-3 { grid-template-columns: 1fr; }
-  /* Mobile-First Touch & iOS Anti-Zoom Guarantees */
-  input, select, textarea, .form-control { font-size: 16px !important; min-height: 44px; }
+  /* Mobile-First Touch & iOS Anti-Zoom Guarantees (preserve compact table controls) */
+  input:not([type="checkbox"]):not([type="radio"]), textarea, .form-control { font-size: 16px; min-height: 40px; }
+  select { font-size: 14px; min-height: 40px; }
+  table select { font-size: 12px !important; min-height: 32px !important; height: 32px !important; }
   .btn-primary, .btn-secondary { min-height: 44px; }
 }

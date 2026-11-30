@@ -1,6 +1,6 @@
 {
   "name": "lacakin-frontend",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "clsx": "^2.1.1",
     "jsbarcode": "^3.12.3",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^6.19.0",
     "motion": "^14.14.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

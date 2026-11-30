@@ -9,19 +9,24 @@ import { TrackingService } from "../services/trackingService.js";
 const quoteSchema = z.object({
   origin_city_id: z.coerce.number().int().positive(),
   dest_city_id: z.coerce.number().int().positive(),
+  origin_district_id: z.coerce.number().int().positive().optional().nullable(),
+  dest_district_id: z.coerce.number().int().positive().optional().nullable(),
   service_code: z.string().trim().max(10).optional(),
+  package_type: z.enum(["Umum", "Dokumen", "Elektronik", "Pakaian", "Makanan", "Pecah Belah"]).default("Umum"),
   weight_kg: z.coerce.number().positive().max(500),
   length_cm: z.coerce.number().min(0).max(500).default(0),
   width_cm: z.coerce.number().min(0).max(500).default(0),
   height_cm: z.coerce.number().min(0).max(500).default(0),
-  declared_value: z.coerce.number().int().min(0).default(0),
+  declared_value: z.coerce.number().int().min(0).max(500_000_000).default(0),
   use_insurance: z.boolean().default(false),
 });
 
+const PHONE_REGEX = /^(\+62|62|0)8\d{7,12}$/;
+
 const orderSchema = z.object({
-  sender_name: z.string().trim().min(2).max(100),
-  sender_phone: z.string().regex(/^(\+62|62|0)8\d{7,12}$/, "Format nomor HP pengirim tidak valid"),
-  sender_address: z.string().trim().min(5).max(250),
+  sender_name: z.string().trim().min(2, "Nama pengirim minimal 2 karakter").max(100),
+  sender_phone: z.string().trim().regex(PHONE_REGEX, "Nomor HP pengirim tidak valid. Gunakan awalan 08, 628, atau +628 (contoh: 081234567890)."),
+  sender_address: z.string().trim().min(5, "Alamat pengirim minimal 5 karakter").max(250),
   origin_city_id: z.coerce.number().int().positive(),
   origin_hub_id: z.coerce.number().int().positive().optional().nullable(),
   origin_district_id: z.coerce.number().int().positive().optional().nullable(),
@@ -30,9 +35,9 @@ const orderSchema = z.object({
   origin_rw: z.string().trim().max(5).optional().nullable(),
   origin_postal_code: z.string().trim().max(10).optional().nullable(),
 
-  receiver_name: z.string().trim().min(2).max(100),
-  receiver_phone: z.string().regex(/^(\+62|62|0)8\d{7,12}$/, "Format nomor HP penerima tidak valid"),
-  receiver_address: z.string().trim().min(5).max(250),
+  receiver_name: z.string().trim().min(2, "Nama penerima minimal 2 karakter").max(100),
+  receiver_phone: z.string().trim().regex(PHONE_REGEX, "Nomor HP penerima tidak valid. Gunakan awalan 08, 628, atau +628 (contoh: 081234567890)."),
+  receiver_address: z.string().trim().min(5, "Alamat penerima minimal 5 karakter").max(250),
   dest_city_id: z.coerce.number().int().positive(),
   dest_district_id: z.coerce.number().int().positive().optional().nullable(),
   dest_village_id: z.coerce.number().int().positive().optional().nullable(),
@@ -46,7 +51,7 @@ const orderSchema = z.object({
   length_cm: z.coerce.number().min(0).max(500).default(0),
   width_cm: z.coerce.number().min(0).max(500).default(0),
   height_cm: z.coerce.number().min(0).max(500).default(0),
-  declared_value: z.coerce.number().int().min(0).default(0),
+  declared_value: z.coerce.number().int().min(0).max(500_000_000).default(0),
   use_insurance: z.boolean().default(false),
   payment_status: z.enum(["UNPAID", "PAID", "COD"]).default("PAID"),
   channel: z.enum(["ONLINE", "LOKET", "API"]).default("LOKET"),
@@ -59,7 +64,7 @@ const eventSchema = z.object({
   hub_id: z.coerce.number().int().positive().optional().nullable(),
   expected_version: z.coerce.number().int().positive().optional(),
   notes: z.string().trim().max(300).optional().nullable(),
-  proof_object_key: z.string({ required_error: "Foto bukti checkpoint wajib dilampirkan" }).trim().min(3, "Foto bukti checkpoint wajib dilampirkan").max(160),
+  proof_object_key: z.string().trim().min(3).max(160).optional().nullable(),
 });
 
 export function createTrackingRouter() {
@@ -132,6 +137,33 @@ export function createTrackingRouter() {
     }
   });
 
+  // Dummy Payment Gateway Simulation (QRIS / Virtual Account -> marks shipment PAID)
+  router.post("/api/orders/:code/pay-simulate", async (req, res, next) => {
+    try {
+      const out = await OrderService.simulateOnlinePayment(
+        req.params.code,
+        {
+          method: req.body?.method,
+          bank: req.body?.bank,
+        },
+        req.user || null
+      );
+      res.json(out);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Cancel unpaid online order when 15-minute payment countdown expires
+  router.post("/api/orders/:code/expire", async (req, res, next) => {
+    try {
+      const expiredCodes = await OrderService.expireOverdueOnlineOrders(null, req.params.code);
+      res.json({ expired: expiredCodes.length > 0, code: req.params.code });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Order intake (auth required, idempotent)
   router.post("/api/orders", ...requireRoles(Permission.WRITE_ORDER), async (req, res, next) => {
     try {
@@ -139,6 +171,24 @@ export function createTrackingRouter() {
       const idemKey = req.headers["idempotency-key"] || null;
       const out = await OrderService.createOrder(body, req.user, idemKey);
       res.status(201).json(out);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Courier pickup rejection & escalation to Hub (e.g., weight/size mismatch for motorcycle)
+  router.post("/api/shipments/:code/reject-pickup", ...requireRoles(Permission.WRITE_EVENT), async (req, res, next) => {
+    try {
+      const out = await TrackingService.rejectPickup(
+        req.params.code,
+        {
+          reason: req.body?.reason,
+          notes: req.body?.notes || null,
+          proof_object_key: req.body?.proof_object_key || null,
+        },
+        req.user
+      );
+      res.json(out);
     } catch (err) {
       next(err);
     }
@@ -225,11 +275,43 @@ export function createTrackingRouter() {
     }
   });
 
-  // Public single-resi tracking (zero PII via public_tracking_view)
+  // Brute-force protection for public phone_last4 verification (max 5 failed tries per IP+resi per 15m)
+  const verifyFailMap = new Map();
+  const VERIFY_WINDOW_MS = 15 * 60 * 1000;
+  const VERIFY_MAX_FAILS = 5;
+
+  // Public single-resi tracking (zero PII via public_tracking_view, requires phone_last4 for unauthenticated users)
   router.get("/api/shipments/:code/events", optionalAuth, async (req, res, next) => {
     try {
       const code = String(req.params.code || "").trim().toUpperCase();
-      res.json(await TrackingService.getPublicTracking(code, req.user));
+      const phoneLast4 = req.query.phone_last4 ? String(req.query.phone_last4).trim() : null;
+      const key = `${req.ip || "unknown"}:${code}`;
+
+      if (!req.user && phoneLast4) {
+        const now = Date.now();
+        const entry = verifyFailMap.get(key);
+        if (entry && entry.resetAt > now && entry.count >= VERIFY_MAX_FAILS) {
+          return res.status(429).json({
+            error: "Terlalu banyak percobaan verifikasi gagal. Silakan coba lagi dalam 15 menit.",
+          });
+        }
+      }
+
+      try {
+        const result = await TrackingService.getPublicTracking(code, req.user, phoneLast4);
+        if (!req.user && phoneLast4) verifyFailMap.delete(key);
+        res.json(result);
+      } catch (err) {
+        if (!req.user && phoneLast4 && err?.statusCode === 422) {
+          const now = Date.now();
+          const prev = verifyFailMap.get(key);
+          const next = !prev || prev.resetAt <= now
+            ? { count: 1, resetAt: now + VERIFY_WINDOW_MS }
+            : { count: prev.count + 1, resetAt: prev.resetAt };
+          verifyFailMap.set(key, next);
+        }
+        throw err;
+      }
     } catch (err) {
       next(err);
     }

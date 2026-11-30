@@ -1,6 +1,7 @@
 import { decodeJwt } from "./security.js";
 import { DomainError, ForbiddenError } from "../domain/errors.js";
 import { withReadClient } from "../infra/db.js";
+import { redisGetJson, redisSetJson } from "../infra/redis.js";
 
 export const Role = Object.freeze({
   SUPERADMIN: "superadmin",
@@ -41,14 +42,23 @@ export const Permission = Object.freeze({
 async function loadActiveUser(payload) {
   const uid = Number(payload.sub);
   const tokenVer = Number(payload.tv ?? 1);
-  const row = await withReadClient(async (client) => {
-    const res = await client.query(
-      `SELECT id, employee_code, username, full_name, role, station, hub_id, is_active, token_version
-       FROM users WHERE id = $1`,
-      [uid]
-    );
-    return res.rows[0] || null;
-  });
+  const cacheKey = `lacakin:sess:${uid}`;
+
+  // Check centralized Redis RAM session cache first (stateless across all replicas)
+  let row = await redisGetJson(cacheKey);
+  if (!row) {
+    row = await withReadClient(async (client) => {
+      const res = await client.query(
+        `SELECT id, employee_code, username, full_name, role, station, hub_id, is_active, token_version
+         FROM users WHERE id = $1`,
+        [uid]
+      );
+      return res.rows[0] || null;
+    });
+    if (row) {
+      await redisSetJson(cacheKey, row, 180);
+    }
+  }
 
   if (!row) throw new DomainError("Akun pegawai tidak ditemukan", 401);
   if (!row.is_active) {

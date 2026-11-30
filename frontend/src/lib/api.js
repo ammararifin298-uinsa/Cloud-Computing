@@ -144,8 +144,9 @@ export async function apiFetch(path, options = {}, _retryCount = 0) {
 }
 
 export const STATUS_LABEL = {
-  BOOKED: "Pesanan Dibuat",
-  DITERIMA: "Diterima di Loket",
+  BOOKED: "Menunggu Pickup Kurir",
+  DIPICKUP: "Sudah Dipickup Kurir",
+  DITERIMA: "Diterima di Gerai",
   DISIMPAN: "Disimpan di Gudang",
   DALAM_PERJALANAN: "Dalam Perjalanan",
   DIKIRIM: "Sedang Dikirim Kurir",
@@ -156,8 +157,9 @@ export const STATUS_LABEL = {
 };
 
 export const ALLOWED_TRANSITIONS = {
-  BOOKED: ["DITERIMA", "BATAL"],
-  DITERIMA: ["DISIMPAN", "DALAM_PERJALANAN", "BATAL"],
+  BOOKED: ["DIPICKUP", "DITERIMA", "BATAL"],
+  DIPICKUP: ["DITERIMA", "DISIMPAN", "DIKIRIM"],
+  DITERIMA: ["DISIMPAN", "DALAM_PERJALANAN", "DIKIRIM", "BATAL"],
   DISIMPAN: ["DALAM_PERJALANAN", "DIKIRIM"],
   DALAM_PERJALANAN: ["DISIMPAN", "DIKIRIM"],
   DIKIRIM: ["SELESAI", "GAGAL_KIRIM"],
@@ -166,6 +168,36 @@ export const ALLOWED_TRANSITIONS = {
   RETUR: [],
   BATAL: [],
 };
+
+/**
+ * Industry-standard hybrid fulfillment transitions:
+ * - Same Day (SDY): Point-to-point direct delivery (DIPICKUP -> DIKIRIM -> SELESAI)
+ * - Intra-city REG/EXP/KRG: Nearest Hub sort -> direct local delivery (DITERIMA -> DIKIRIM)
+ * - Inter-city REG/EXP/KRG: Full hub-and-spoke (DITERIMA -> DISIMPAN -> DALAM_PERJALANAN -> DIKIRIM)
+ */
+export function getAllowedTransitions(shipment) {
+  if (!shipment) return [];
+  const cur = shipment.current_status;
+  const svc = String(shipment.service_code || "").toUpperCase();
+  const sameCity =
+    shipment.origin_city_id && shipment.dest_city_id
+      ? Number(shipment.origin_city_id) === Number(shipment.dest_city_id)
+      : Boolean(shipment.origin_city && shipment.dest_city && shipment.origin_city === shipment.dest_city);
+
+  if (cur === "DIPICKUP") {
+    return svc === "SDY" ? ["DIKIRIM", "DITERIMA"] : ["DITERIMA", "DISIMPAN"];
+  }
+  if (cur === "DITERIMA") {
+    if (svc === "SDY" || sameCity) {
+      return ["DIKIRIM", "DISIMPAN", "BATAL"];
+    }
+    return ["DISIMPAN", "DALAM_PERJALANAN", "BATAL"];
+  }
+  if (cur === "DISIMPAN") {
+    return svc === "SDY" || sameCity ? ["DIKIRIM", "DALAM_PERJALANAN"] : ["DALAM_PERJALANAN", "DIKIRIM"];
+  }
+  return ALLOWED_TRANSITIONS[cur] || [];
+}
 
 export const PROOF_REQUIRED_STATUSES = new Set(["SELESAI", "GAGAL_KIRIM", "RETUR"]);
 

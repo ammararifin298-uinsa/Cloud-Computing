@@ -9,13 +9,15 @@ export class IdempotencyService {
     return crypto.createHash("sha256").update(JSON.stringify(body ?? {})).digest("hex");
   }
 
-  static async findExisting(client, key, endpoint, requestHash) {
+  static async findExisting(client, key, endpoint, requestHash, userId = null) {
     if (!key) return null;
     const res = await client.query(
       `SELECT endpoint, request_hash, status_code, response_json
        FROM idempotency_keys
-       WHERE key = $1 AND expires_at > clock_timestamp()`,
-      [key]
+       WHERE key = $1
+         AND expires_at > clock_timestamp()
+         AND user_id IS NOT DISTINCT FROM $2`,
+      [key, userId ?? null]
     );
     if (!res.rows.length) return null;
     const row = res.rows[0];

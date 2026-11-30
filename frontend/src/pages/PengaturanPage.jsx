@@ -10,18 +10,21 @@ import {
   FiLock,
   FiMapPin,
   FiMonitor,
+  FiMoon,
   FiRefreshCw,
   FiRotateCcw,
   FiServer,
   FiSettings,
   FiShield,
   FiSliders,
+  FiSun,
   FiTruck,
   FiUser,
   FiUsers,
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext.jsx";
 import { ROLE_LABEL, apiFetch } from "../lib/api.js";
+import { useTheme } from "../lib/theme";
 
 const DEFAULT_PREFS = {
   autoRefreshDashboard: true,
@@ -58,6 +61,7 @@ export default function PengaturanPage() {
     }
   });
 
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const role = user?.role || "operator";
   const isSuperadmin = role === "superadmin";
   const isAdminLevel = role === "superadmin" || role === "admin";
@@ -201,12 +205,12 @@ export default function PengaturanPage() {
           <span className="font-bold text-slate-800">Pengaturan</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-xs">
               <FiSettings className="h-6 w-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                   Pengaturan Sistem
@@ -221,11 +225,11 @@ export default function PengaturanPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 lg:flex items-center gap-2 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={resetPrefs}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap"
             >
               <FiRotateCcw className="h-3.5 w-3.5 text-slate-500" />
               <span>Reset Awal</span>
@@ -234,7 +238,7 @@ export default function PengaturanPage() {
               type="button"
               onClick={loadSettings}
               disabled={loading}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap"
             >
               <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
               <span>Muat Ulang</span>
@@ -385,6 +389,43 @@ export default function PengaturanPage() {
             </div>
 
             <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                <div>
+                  <div className="text-sm font-bold text-slate-900">Tema Tampilan Aplikasi</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Pilih tampilan Terang, Gelap, atau otomatis mengikuti pengaturan perangkat Anda.
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 sm:inline-grid w-full sm:w-auto rounded-xl border border-slate-200 bg-white p-1 gap-1 shrink-0">
+                  {[
+                    { id: "light", label: "Terang", icon: FiSun },
+                    { id: "dark", label: "Gelap", icon: FiMoon },
+                    { id: "system", label: "Sistem", icon: FiMonitor },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    const active = themeMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setThemeMode(opt.id);
+                          showToast(`Tema diubah ke mode ${opt.label}`, "success");
+                        }}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-blue-600 text-white shadow-xs"
+                            : "text-slate-600 hover:bg-slate-100"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {[
                 {
                   key: "autoRefreshDashboard",
@@ -576,15 +617,23 @@ export default function PengaturanPage() {
             </div>
           </div>
 
-          {/* Card 3: Status Layanan LacakIn v2 */}
+          {/* Card 3: Status Layanan & Versi Aplikasi */}
           <div className="rounded-3xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-800">
-              <FiCheckCircle className="h-4 w-4 text-emerald-600" />
-              <span>Status Layanan LacakIn v2</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-emerald-800">
+              <span className="inline-flex items-center gap-2">
+                <FiCheckCircle className="h-4 w-4 text-emerald-600" />
+                <span>Status Layanan LacakIn</span>
+              </span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700 border border-emerald-200">
+                v2.5.0
+              </span>
             </div>
             <p className="text-xs text-emerald-700 leading-relaxed">
               Seluruh layanan pelacakan, kalkulasi tarif Jawa Timur, dan pencadangan basis data berjalan normal.
             </p>
+            <div className="text-[11px] text-emerald-800/80 font-medium">
+              Rilis <strong>v2.5.0</strong>: Cakupan 38 Kabupaten dan Kota serta 54 Hub Jawa Timur, MapLibre GIS, Laporan PDF dan CSV, Kepegawaian dan Dokumen Legal, serta Tema Terang dan Gelap.
+            </div>
             {publicStatus && (
               <div className="pt-1 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
                 <span className={`rounded-full px-2.5 py-0.5 border ${publicStatus.public_tracking !== false ? "bg-white border-emerald-200 text-emerald-700" : "bg-rose-50 border-rose-200 text-rose-700"}`}>

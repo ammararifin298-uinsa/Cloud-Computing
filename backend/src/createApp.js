@@ -11,7 +11,7 @@ import { createHealthRouter } from "./routes/healthRoutes.js";
 export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb", checkDb = true, checkStorage = false } = {}) {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", true);
+  app.set("trust proxy", 1);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
@@ -25,7 +25,9 @@ export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb
   app.use(express.json({ limit: jsonLimit }));
   app.use(createObservabilityMiddleware(serviceName));
 
-  app.use(createHealthRouter(serviceName, { checkDb, checkStorage }));
+  const healthRouter = createHealthRouter(serviceName, { checkDb, checkStorage });
+  app.use(healthRouter);
+  app.use("/api", healthRouter);
   for (const r of routers) {
     app.use(r);
   }

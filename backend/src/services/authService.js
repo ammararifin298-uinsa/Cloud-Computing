@@ -14,15 +14,16 @@ import {
 import { ConflictError, DomainError, ForbiddenError, NotFoundError } from "../domain/errors.js";
 import { auditBus } from "../domain/eventBus.js";
 import { isFeatureEnabled, withReadClient, withWriteTx } from "../infra/db.js";
+import { redisDel } from "../infra/redis.js";
 import { getStorage } from "../infra/storage.js";
 
-function toSafeUser(row, includeFullNik = false) {
+function toSafeUser(row, includeFullPii = false, restrictFinancialPii = false) {
   return {
     id: row.id,
     employee_code: row.employee_code,
     username: row.username,
     full_name: row.full_name,
-    nik_masked: includeFullNik ? row.nik : maskNik(row.nik),
+    nik_masked: includeFullPii ? row.nik : maskNik(row.nik),
     phone: row.phone,
     email: row.email,
     station: row.station,
@@ -45,28 +46,33 @@ function toSafeUser(row, includeFullNik = false) {
     doc_sim_url: row.doc_sim_url || null,
     doc_stnk_url: row.doc_stnk_url || null,
     doc_selfie_url: row.doc_selfie_url || null,
-    doc_ijazah_url: row.doc_ijazah_url || null,
-    doc_skck_url: row.doc_skck_url || null,
-    doc_contract_url: row.doc_contract_url || null,
-    birth_place: row.birth_place || null,
-    birth_date: row.birth_date || null,
+    doc_ijazah_url: restrictFinancialPii ? null : row.doc_ijazah_url || null,
+    doc_skck_url: restrictFinancialPii ? null : row.doc_skck_url || null,
+    doc_contract_url: restrictFinancialPii ? null : row.doc_contract_url || null,
+    doc_bank_book_url: restrictFinancialPii ? null : row.doc_bank_book_url || null,
+    birth_place: restrictFinancialPii ? null : row.birth_place || null,
+    birth_date: restrictFinancialPii ? null : row.birth_date || null,
     gender: row.gender || null,
-    address_domicile: row.address_domicile || null,
+    address_domicile: restrictFinancialPii ? null : row.address_domicile || null,
     department: row.department || null,
     job_title: row.job_title || null,
     employment_status: row.employment_status || "PKWTT",
     join_date: row.join_date || null,
-    contract_end_date: row.contract_end_date || null,
-    education_last: row.education_last || null,
-    emergency_contact_name: row.emergency_contact_name || null,
-    emergency_contact_relation: row.emergency_contact_relation || null,
-    emergency_contact_phone: row.emergency_contact_phone || null,
-    npwp_masked: includeFullNik ? row.npwp || null : maskNik(row.npwp),
-    bpjs_kes: row.bpjs_kes || null,
-    bpjs_tk: row.bpjs_tk || null,
-    bank_name: row.bank_name || null,
-    bank_account_masked: includeFullNik ? row.bank_account || null : maskNik(row.bank_account),
-    bank_holder: row.bank_holder || null,
+    contract_end_date: restrictFinancialPii ? null : row.contract_end_date || null,
+    education_last: restrictFinancialPii ? null : row.education_last || null,
+    emergency_contact_name: restrictFinancialPii ? null : row.emergency_contact_name || null,
+    emergency_contact_relation: restrictFinancialPii ? null : row.emergency_contact_relation || null,
+    emergency_contact_phone: restrictFinancialPii ? null : row.emergency_contact_phone || null,
+    npwp_masked: restrictFinancialPii ? null : includeFullPii ? row.npwp || null : maskNik(row.npwp),
+    bpjs_kes: restrictFinancialPii ? null : row.bpjs_kes || null,
+    bpjs_tk: restrictFinancialPii ? null : row.bpjs_tk || null,
+    bank_name: restrictFinancialPii ? null : row.bank_name || null,
+    bank_account_masked: restrictFinancialPii
+      ? null
+      : includeFullPii
+        ? row.bank_account || null
+        : maskNik(row.bank_account),
+    bank_holder: restrictFinancialPii ? null : row.bank_holder || null,
     review_status: row.review_status || (row.is_active ? "approved" : "pending"),
     review_note: row.review_note || null,
     reviewed_by_name: row.reviewed_by_name || null,
@@ -85,8 +91,8 @@ export class AuthService {
     const user = await withReadClient(async (client) => {
       const res = await client.query(
         `SELECT id, employee_code, username, password_hash, full_name, nik, phone, email,
-                station, hub_id, role, is_active, avatar_url, token_version,
-                failed_attempts, locked_until, created_at
+                station, hub_id, role, is_active, review_status,
+                avatar_url, token_version, failed_attempts, locked_until, created_at
          FROM users
          WHERE id IN (
            SELECT id FROM users WHERE nik = $1
@@ -128,7 +134,17 @@ export class AuthService {
     }
 
     if (!user.is_active) {
-      throw new ForbiddenError("Akun pegawai Anda belum aktif atau dinonaktifkan. Hubungi Admin.");
+      if (user.review_status === "pending") {
+        throw new ForbiddenError(
+          "Pengajuan pendaftaran kurir Anda masih dalam antrean review Admin atau Supervisor. Silakan cek berkala dengan mencoba masuk kembali."
+        );
+      }
+      if (user.review_status === "rejected") {
+        throw new ForbiddenError(
+          "Pengajuan pendaftaran kurir Anda tidak disetujui (Ditolak). Hubungi Admin Hub penempatan untuk informasi lebih lanjut."
+        );
+      }
+      throw new ForbiddenError("Akun pegawai Anda sedang dinonaktifkan. Hubungi Admin.");
     }
 
     if (Number(user.failed_attempts || 0) > 0 || user.locked_until) {
@@ -148,60 +164,43 @@ export class AuthService {
     };
   }
 
-  static async forgotPassword({ identifier, verification, new_password }) {
-    const cleanIdent = String(identifier || "").trim();
-    const cleanVerif = String(verification || "").trim();
-    const row = await withReadClient(async (client) => {
-      const res = await client.query(
-        `SELECT id, employee_code, username, full_name, nik, email, is_active,
-                failed_attempts, locked_until
-         FROM users
-         WHERE LOWER(username) = LOWER($1) OR UPPER(employee_code) = UPPER($1)
-         LIMIT 1`,
-        [cleanIdent]
-      );
-      return res.rows[0] || null;
-    });
+  static async forgotPassword() {
+    throw new ForbiddenError(
+      "Reset kata sandi mandiri melalui NIK atau email dinonaktifkan demi keamanan akun. Hubungi Superadmin atau Admin untuk mereset kata sandi sementara."
+    );
+  }
 
-    if (!row) {
-      throw new DomainError("Identitas akun atau verifikasi NIK/email tidak sesuai.", 401);
-    }
-    if (!row.is_active) {
-      throw new ForbiddenError("Akun pegawai tidak aktif atau dibekukan. Hubungi Administrator Hub.");
-    }
-    if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
-      throw new DomainError(
-        "Akun dikunci sementara karena terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.",
-        429
-      );
-    }
-
-    const matchNik = row.nik && cleanVerif === String(row.nik).trim();
-    const matchEmail = row.email && cleanVerif.toLowerCase() === String(row.email).trim().toLowerCase();
-    if (!matchNik && !matchEmail) {
-      const nextAttempts = Number(row.failed_attempts || 0) + 1;
-      const shouldLock = nextAttempts >= 5;
-      await withWriteTx(async (client) => {
-        await client.query(
-          `UPDATE users
-           SET failed_attempts = $1,
-               locked_until = CASE WHEN $2 THEN NOW() + INTERVAL '15 minutes' ELSE locked_until END
-           WHERE id = $3`,
-          [nextAttempts, shouldLock, row.id]
-        );
-        await auditBus.publish(client, {
-          actorId: row.id,
-          action: "PASSWORD_RESET_FAILED",
-          targetType: "user",
-          targetId: row.employee_code || String(row.id),
-          afterData: { attempts: nextAttempts, locked: shouldLock },
-        });
-      });
-      throw new DomainError("Identitas akun atau verifikasi NIK/email tidak sesuai.", 401);
-    }
-
-    const newHash = hashPassword(new_password);
+  static async logout(userId) {
     await withWriteTx(async (client) => {
+      await client.query(
+        "UPDATE users SET token_version = token_version + 1 WHERE id = $1",
+        [userId]
+      );
+      await auditBus.publish(client, {
+        actorId: userId,
+        action: "USER_LOGOUT",
+        targetType: "user",
+        targetId: String(userId),
+      });
+    });
+    await redisDel(`lacakin:sess:${userId}`);
+    return { ok: true, message: "Sesi berhasil dicabut." };
+  }
+
+  static async adminResetPassword(targetId, actor) {
+    return withWriteTx(async (client) => {
+      const targetRes = await client.query(
+        "SELECT id, role, employee_code, full_name FROM users WHERE id = $1 FOR UPDATE",
+        [targetId]
+      );
+      const target = targetRes.rows[0];
+      if (!target) {
+        throw new NotFoundError("Pegawai tidak ditemukan.");
+      }
+      if (actor.role === "admin" && ["admin", "superadmin"].includes(target.role)) {
+        throw new ForbiddenError("Admin hanya dapat mereset kata sandi akun di bawah level Admin.");
+      }
+      const tempPassword = crypto.randomBytes(9).toString("base64url");
       await client.query(
         `UPDATE users
          SET password_hash = $1,
@@ -209,36 +208,63 @@ export class AuthService {
              failed_attempts = 0,
              locked_until = NULL
          WHERE id = $2`,
-        [newHash, row.id]
+        [hashPassword(tempPassword), target.id]
       );
       await auditBus.publish(client, {
-        actorId: row.id,
-        action: "PASSWORD_RESET_SELF",
+        actorId: actor.id,
+        action: "PASSWORD_RESET_BY_ADMIN",
         targetType: "user",
-        targetId: row.employee_code || String(row.id),
-        afterData: { username: row.username },
+        targetId: target.employee_code || String(target.id),
+        afterData: { reset_by: actor.employee_code || actor.role },
       });
+      return {
+        ok: true,
+        employee_code: target.employee_code,
+        full_name: target.full_name,
+        temporary_password: tempPassword,
+      };
     });
-
-    return {
-      ok: true,
-      message: "Kata sandi berhasil diperbarui. Silakan login menggunakan kata sandi baru.",
-    };
   }
 
   static async uploadRegistrationDoc(buffer, docType = "ktp") {
-    const allowed = new Set(["ktp", "sim", "stnk", "selfie", "ijazah", "skck", "contract"]);
+    const allowed = new Set(["ktp", "sim", "stnk", "selfie", "bank_book", "ijazah", "skck", "contract"]);
     const cleanType = allowed.has(String(docType || "").toLowerCase())
       ? String(docType).toLowerCase()
       : "ktp";
     const { ext, mime } = validateMediaMagicBytes(buffer, false);
     const objectKey = `courier-docs/${cleanType}-${crypto.randomUUID()}${ext}`;
     const storage = getStorage();
-    await storage.putObject({ objectKey, buffer, contentType: mime });
+    await storage.put(objectKey, buffer, mime);
     return {
       object_key: objectKey,
       url: `/uploads/${objectKey}`,
     };
+  }
+
+  static calculateAgeYears(birthDate, now = new Date()) {
+    const b = birthDate instanceof Date ? birthDate : new Date(birthDate);
+    if (Number.isNaN(b.getTime())) return null;
+    let age = now.getUTCFullYear() - b.getUTCFullYear();
+    const mDiff = now.getUTCMonth() - b.getUTCMonth();
+    if (mDiff < 0 || (mDiff === 0 && now.getUTCDate() < b.getUTCDate())) {
+      age -= 1;
+    }
+    return age;
+  }
+
+  static extractBirthDateFromNik(nik) {
+    const clean = String(nik || "").trim();
+    if (!/^\d{16}$/.test(clean)) return null;
+    let dd = Number(clean.slice(6, 8));
+    const mm = Number(clean.slice(8, 10));
+    const yy = Number(clean.slice(10, 12));
+    if (dd > 40) dd -= 40; // Perempuan pada NIK Indonesia ditambah 40
+    if (dd < 1 || dd > 31 || mm < 1 || mm > 12) return null;
+    const nowYear2 = new Date().getUTCFullYear() % 100;
+    const yyyy = yy <= nowYear2 ? 2000 + yy : 1900 + yy;
+    const dt = new Date(Date.UTC(yyyy, mm - 1, dd));
+    if (dt.getUTCMonth() !== mm - 1 || dt.getUTCDate() !== dd) return null;
+    return dt;
   }
 
   static async register(input) {
@@ -247,6 +273,20 @@ export class AuthService {
     const role = "kurir"; // Public self-register strictly restricted to kurir (pending approval)
     const seqName = ROLE_SEQUENCE[role];
     const prefix = ROLE_PREFIX[role];
+
+    // Enforce minimum courier age >= 21 years (from birth_date and/or 16-digit NIK)
+    const MIN_COURIER_AGE = 21;
+    const birthSource = input.birth_date
+      ? new Date(`${String(input.birth_date).slice(0, 10)}T00:00:00Z`)
+      : this.extractBirthDateFromNik(input.nik);
+    if (birthSource) {
+      const age = this.calculateAgeYears(birthSource);
+      if (age !== null && age < MIN_COURIER_AGE) {
+        throw new ValidationError(
+          `Pendaftaran ditolak: usia minimal kurir LacakIn adalah ${MIN_COURIER_AGE} tahun (usia terdeteksi ${age} tahun).`
+        );
+      }
+    }
 
     try {
       const row = await withWriteTx(async (client) => {
@@ -262,18 +302,18 @@ export class AuthService {
              station, hub_id, role, is_active,
              city_id, district_id, village_id, rt, rw, postal_code,
              vehicle_type, vehicle_model_id, vehicle_year, plate_number, sim_number,
-             doc_ktp_url, doc_sim_url, doc_stnk_url, doc_selfie_url, review_status
+             doc_ktp_url, doc_sim_url, doc_stnk_url, doc_selfie_url, doc_bank_book_url, review_status
            )
            VALUES (
              $1,$2,$3,$4,$5,$6,$7,
              $8,$9,$10,FALSE,
              $11,$12,$13,$14,$15,$16,
              $17,$18,$19,$20,$21,
-             $22,$23,$24,$25,'pending'
+             $22,$23,$24,$25,$26,'pending'
            )
            RETURNING id, employee_code, username, full_name, nik, phone, email, station, hub_id,
                      role, is_active, avatar_url, doc_ktp_url, doc_sim_url, doc_stnk_url, doc_selfie_url,
-                     review_status, created_at`,
+                     doc_bank_book_url, review_status, created_at`,
           [
             empCode,
             uname,
@@ -300,6 +340,7 @@ export class AuthService {
             input.doc_sim_url ?? null,
             input.doc_stnk_url ?? null,
             input.doc_selfie_url ?? null,
+            input.doc_bank_book_url ?? null,
           ]
         );
         const created = ins.rows[0];
@@ -355,12 +396,12 @@ export class AuthService {
              city_id, district_id, village_id, rt, rw, postal_code,
              vehicle_type, vehicle_model_id, vehicle_year, plate_number, sim_number,
              doc_ktp_url, doc_sim_url, doc_stnk_url, doc_selfie_url,
-             doc_ijazah_url, doc_skck_url, doc_contract_url
+             doc_ijazah_url, doc_skck_url, doc_contract_url, doc_bank_book_url
            )
            VALUES (
              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'approved',
              $12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,
-             $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47
+             $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48
            )
            RETURNING *`,
           [
@@ -411,6 +452,7 @@ export class AuthService {
             input.doc_ijazah_url || null,
             input.doc_skck_url || null,
             input.doc_contract_url || null,
+            input.doc_bank_book_url || null,
           ]
         );
         const created = ins.rows[0];
@@ -548,7 +590,9 @@ export class AuthService {
       );
       return res.rows;
     });
-    return rows.map((r) => toSafeUser(r, ["superadmin", "admin"].includes(actorRole)));
+    return rows.map((r) =>
+      toSafeUser(r, actorRole === "superadmin", actorRole === "supervisor")
+    );
   }
 
   static async listCourierApplications(actorRole) {
@@ -559,7 +603,7 @@ export class AuthService {
   static async reviewCourierApplication(targetId, { review_status, review_note = null }, actor) {
     const updated = await withWriteTx(async (client) => {
       const tRes = await client.query(
-        `SELECT id, employee_code, role, is_active, review_status, review_note, token_version
+        `SELECT id, employee_code, role, hub_id, is_active, review_status, review_note, token_version
          FROM users WHERE id = $1 FOR UPDATE`,
         [targetId]
       );
@@ -567,6 +611,9 @@ export class AuthService {
       if (!target) throw new NotFoundError("Data kurir tidak ditemukan");
       if (target.role !== "kurir") {
         throw new ForbiddenError("Review dokumen hanya berlaku untuk akun kurir.");
+      }
+      if (actor.role === "supervisor" && actor.hub_id && Number(target.hub_id) !== Number(actor.hub_id)) {
+        throw new ForbiddenError("Supervisor hanya dapat mereview pengajuan kurir pada hub penempatannya.");
       }
 
       const nextActive = review_status === "approved";
@@ -604,7 +651,8 @@ export class AuthService {
 
       return upd.rows[0];
     });
-    return toSafeUser(updated, ["superadmin", "admin"].includes(actor.role));
+    await redisDel(`lacakin:sess:${updated.id}`);
+    return toSafeUser(updated, actor.role === "superadmin", actor.role === "supervisor");
   }
 
   static async updateUser(targetId, body, actor) {
@@ -708,7 +756,8 @@ export class AuthService {
 
       return upd.rows[0];
     });
-    return toSafeUser(updated, ["superadmin", "admin"].includes(actor.role));
+    await redisDel(`lacakin:sess:${updated.id}`);
+    return toSafeUser(updated, actor.role === "superadmin", actor.role === "supervisor");
   }
 
   static async uploadEmployeeDoc(targetId, buffer, docType, actor) {
@@ -717,6 +766,7 @@ export class AuthService {
       ijazah: "doc_ijazah_url",
       skck: "doc_skck_url",
       contract: "doc_contract_url",
+      bank_book: "doc_bank_book_url",
     };
     const col = colMap[String(docType || "").toLowerCase()];
     if (!col) throw new DomainError("Jenis dokumen pegawai tidak valid.", 422);
@@ -724,7 +774,7 @@ export class AuthService {
     const { ext, mime } = validateMediaMagicBytes(buffer, false);
     const objectKey = `employee-docs/${targetId}-${docType}-${crypto.randomUUID()}${ext}`;
     const storage = getStorage();
-    await storage.putObject({ objectKey, buffer, contentType: mime });
+    await storage.put(objectKey, buffer, mime);
     const url = `/uploads/${objectKey}`;
 
     const updated = await withWriteTx(async (client) => {
@@ -742,7 +792,43 @@ export class AuthService {
       });
       return res.rows[0];
     });
-    return toSafeUser(updated, ["superadmin", "admin"].includes(actor.role));
+    return toSafeUser(updated, actor.role === "superadmin", actor.role === "supervisor");
+  }
+
+  static async deleteEmployeeDoc(targetId, docType, actor) {
+    const colMap = {
+      ktp: "doc_ktp_url",
+      sim: "doc_sim_url",
+      stnk: "doc_stnk_url",
+      selfie: "doc_selfie_url",
+      ijazah: "doc_ijazah_url",
+      skck: "doc_skck_url",
+      contract: "doc_contract_url",
+      bank_book: "doc_bank_book_url",
+    };
+    const col = colMap[String(docType || "").toLowerCase()];
+    if (!col) throw new DomainError("Jenis dokumen pegawai tidak valid.", 422);
+
+    const updated = await withWriteTx(async (client) => {
+      const existing = await client.query(`SELECT id, employee_code, ${col} AS old_url FROM users WHERE id = $1`, [targetId]);
+      if (!existing.rows.length) throw new NotFoundError("Pegawai tidak ditemukan");
+      const oldUrl = existing.rows[0].old_url;
+
+      const res = await client.query(`UPDATE users SET ${col} = NULL WHERE id = $1 RETURNING *`, [targetId]);
+      if (oldUrl && oldUrl.startsWith("/uploads/employee-docs/")) {
+        const key = oldUrl.replace(/^\/uploads\//, "");
+        await getStorage().delete(key).catch(() => { });
+      }
+      await auditBus.publish(client, {
+        actorId: actor.id,
+        action: "EMPLOYEE_DOC_DELETED",
+        targetType: "user",
+        targetId: res.rows[0].employee_code,
+        beforeData: { doc_type: docType, url: oldUrl },
+      });
+      return res.rows[0];
+    });
+    return toSafeUser(updated, actor.role === "superadmin", actor.role === "supervisor");
   }
 
   static async getPublicSettings() {

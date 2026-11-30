@@ -38,6 +38,52 @@ const STEPS = [
   { num: 5, label: "Konfirmasi" },
 ];
 
+const INDONESIAN_BANKS = [
+  { group: "Bank BUMN dan Daerah", options: [
+    { value: "BRI", label: "Bank BRI" },
+    { value: "Mandiri", label: "Bank Mandiri" },
+    { value: "BNI", label: "Bank BNI" },
+    { value: "BTN", label: "Bank BTN" },
+    { value: "BSI", label: "Bank Syariah Indonesia (BSI)" },
+    { value: "Bank Jatim", label: "Bank Jatim" },
+  ]},
+  { group: "Bank Swasta Nasional", options: [
+    { value: "BCA", label: "Bank BCA" },
+    { value: "CIMB Niaga", label: "Bank CIMB Niaga" },
+    { value: "Danamon", label: "Bank Danamon" },
+    { value: "Permata", label: "Bank Permata" },
+    { value: "OCBC", label: "Bank OCBC" },
+    { value: "Maybank", label: "Maybank Indonesia" },
+    { value: "Bank Mega", label: "Bank Mega" },
+    { value: "Panin", label: "Bank Panin" },
+    { value: "Sinarmas", label: "Bank Sinarmas" },
+    { value: "Muamalat", label: "Bank Muamalat" },
+    { value: "BTPN", label: "Bank BTPN atau Jenius" },
+  ]},
+  { group: "Bank Digital", options: [
+    { value: "SeaBank", label: "SeaBank Indonesia" },
+    { value: "Bank Jago", label: "Bank Jago" },
+    { value: "Blu BCA", label: "blu by BCA Digital" },
+    { value: "Bank Neo Commerce", label: "Bank Neo Commerce (BNC)" },
+    { value: "Allo Bank", label: "Allo Bank" },
+  ]},
+];
+
+const ID_PHONE_REGEX = /^(\+62|62|0)8\d{7,12}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN_COURIER_AGE = 21;
+
+function calcAgeYears(dateStr) {
+  if (!dateStr) return null;
+  const b = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(b.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - b.getFullYear();
+  const m = now.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age -= 1;
+  return age;
+}
+
 export default function RegisterPage() {
   const [hubs, setHubs] = useState([]);
   const [cities, setCities] = useState([]);
@@ -84,6 +130,7 @@ export default function RegisterPage() {
     doc_sim_url: "",
     doc_stnk_url: "",
     doc_selfie_url: "",
+    doc_bank_book_url: "",
 
     // Step 3: Rekening dan Kontak Darurat
     bank_name: "BRI",
@@ -182,17 +229,87 @@ export default function RegisterPage() {
   function validateStep(currentStep) {
     setError("");
     if (currentStep === 1) {
-      if (!form.full_name.trim()) return "Nama lengkap wajib diisi.";
-      if (!/^\d{16}$/.test(form.nik.trim())) return "Nomor NIK harus tepat 16 digit angka.";
-      if (!form.phone.trim()) return "Nomor Handphone (WhatsApp) wajib diisi.";
-      if (!form.email.trim()) return "Alamat Email wajib diisi.";
+      const cleanName = form.full_name.trim();
+      const cleanNik = form.nik.trim();
+      const cleanPhone = form.phone.replace(/[\s-]/g, "");
+      const cleanEmail = form.email.trim();
+      if (cleanName.length < 3) return "Nama lengkap wajib diisi minimal 3 karakter sesuai KTP.";
+      if (!/^\d{16}$/.test(cleanNik)) {
+        return `Nomor NIK harus tepat 16 digit angka (saat ini ${cleanNik.length} digit).`;
+      }
+      if (/^(\d)\1{15}$/.test(cleanNik)) {
+        return "Nomor NIK tidak valid. Masukkan 16 digit NIK sesuai KTP asli.";
+      }
+      if (!form.birth_date) {
+        return "Tanggal lahir wajib diisi untuk verifikasi batas usia minimal 21 tahun.";
+      }
+      const age = calcAgeYears(form.birth_date);
+      if (age === null || age < MIN_COURIER_AGE) {
+        return `Pendaftaran tidak dapat dilanjutkan: usia minimal kurir LacakIn adalah ${MIN_COURIER_AGE} tahun${age !== null ? ` (usia Anda saat ini ${age} tahun)` : ""}.`;
+      }
+      if (!ID_PHONE_REGEX.test(cleanPhone)) {
+        return "Nomor Handphone (WhatsApp) wajib diisi dengan format valid (contoh: 0812xxxxxxxx).";
+      }
+      if (!EMAIL_REGEX.test(cleanEmail)) {
+        return "Alamat Email wajib diisi dengan format yang valid (contoh: nama@email.com).";
+      }
+      if (form.address.trim().length < 8) {
+        return "Alamat lengkap domisili wajib diisi minimal 8 karakter.";
+      }
+      if (!form.city_id) return "Kota atau Kabupaten domisili wajib dipilih.";
+      if (!form.district_id) return "Kecamatan domisili wajib dipilih.";
+      if (!form.village_id) return "Kelurahan atau Desa domisili wajib dipilih.";
+    }
+    if (currentStep === 2) {
+      if (!form.vehicle_type) return "Jenis kendaraan wajib dipilih.";
+      if (form.plate_number.trim().length < 4) {
+        return "Nomor Polisi (Plat) wajib diisi (contoh: L 1234 AB).";
+      }
+      const modelsForType = vehicleModels.filter((m) => m.vehicle_type === form.vehicle_type);
+      if (modelsForType.length > 0 && !form.vehicle_model_id) {
+        return "Merek dan model kendaraan wajib dipilih dari daftar.";
+      }
+      const cleanSim = form.sim_number.replace(/\D/g, "");
+      if (cleanSim.length < 8) {
+        return "Nomor SIM aktif wajib diisi minimal 8 digit angka.";
+      }
+      const requiredDocs = [
+        { key: "doc_ktp_url", label: "Foto KTP Asli" },
+        { key: "doc_sim_url", label: "Foto SIM C atau A Aktif" },
+        { key: "doc_stnk_url", label: "Foto STNK Kendaraan" },
+        { key: "doc_selfie_url", label: "Swafoto Memegang KTP" },
+        { key: "doc_bank_book_url", label: "Foto Buku Tabungan" },
+      ];
+      const missingDocs = requiredDocs.filter((d) => !form[d.key]);
+      if (missingDocs.length > 0) {
+        return `Dokumen wajib belum lengkap: ${missingDocs.map((d) => d.label).join(", ")}.`;
+      }
+    }
+    if (currentStep === 3) {
+      if (!form.bank_name) return "Nama bank tujuan pencairan wajib dipilih.";
+      const cleanAcc = form.bank_account.replace(/\D/g, "");
+      if (cleanAcc.length < 8) return "Nomor rekening wajib diisi minimal 8 digit angka.";
+      if (form.bank_holder.trim().length < 3) {
+        return "Nama pemilik rekening wajib diisi sesuai buku tabungan.";
+      }
+      if (form.emergency_name.trim().length < 3) {
+        return "Nama kontak darurat wajib diisi minimal 3 karakter.";
+      }
+      const cleanEmergPhone = form.emergency_phone.replace(/[\s-]/g, "");
+      if (!ID_PHONE_REGEX.test(cleanEmergPhone)) {
+        return "Nomor HP kontak darurat wajib diisi dengan format valid (contoh: 0812xxxxxxxx).";
+      }
     }
     if (currentStep === 4) {
-      if (!form.hub_id && !form.station.trim()) return "Silakan pilih Gerai atau Hub penempatan di Jawa Timur.";
+      if (!form.hub_id && !form.station.trim()) {
+        return "Silakan pilih Gerai atau Hub penempatan di Jawa Timur.";
+      }
+      if (!form.shift) return "Silakan pilih jadwal kerja terlebih dahulu.";
     }
     if (currentStep === 5) {
-      if (!form.username.trim() || form.username.trim().length < 3) {
-        return "Nama pengguna minimal 3 karakter.";
+      const cleanUser = form.username.trim();
+      if (cleanUser.length < 3 || /\s/.test(cleanUser)) {
+        return "Nama pengguna minimal 3 karakter tanpa spasi.";
       }
       if (!form.password || form.password.length < 6) {
         return "Kata sandi minimal 6 karakter.";
@@ -247,10 +364,13 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const err = validateStep(5);
-    if (err) {
-      setError(err);
-      return;
+    for (let s = 1; s <= 5; s += 1) {
+      const err = validateStep(s);
+      if (err) {
+        setStep(s);
+        setError(err);
+        return;
+      }
     }
 
     setLoading(true);
@@ -262,6 +382,7 @@ export default function RegisterPage() {
           role: "kurir",
           full_name: form.full_name.trim(),
           nik: form.nik.trim(),
+          birth_date: form.birth_date || null,
           phone: form.phone.trim(),
           email: form.email.trim(),
           station: form.station.trim(),
@@ -281,6 +402,7 @@ export default function RegisterPage() {
           doc_sim_url: form.doc_sim_url || null,
           doc_stnk_url: form.doc_stnk_url || null,
           doc_selfie_url: form.doc_selfie_url || null,
+          doc_bank_book_url: form.doc_bank_book_url || null,
           username: form.username.trim(),
           password: form.password,
         },
@@ -404,6 +526,10 @@ export default function RegisterPage() {
           <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Lengkapi data diri Anda dengan benar dan sesuai. Pastikan seluruh dokumen yang diunggah jelas dan valid.
           </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+            <span className="text-rose-500 font-extrabold">*</span>
+            <span>Wajib diisi untuk melanjutkan ke tahap berikutnya. Kolom bertanda (Opsional) boleh dikosongkan.</span>
+          </p>
         </div>
 
         {/* 5-Step Progress Stepper */}
@@ -474,33 +600,51 @@ export default function RegisterPage() {
                         type="text"
                         value={form.full_name}
                         onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                        placeholder="Masukkan nama sesuai KTP"
+                        placeholder="Nama sesuai KTP"
                         className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="reg-nik" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Nomor NIK (KTP) <span className="text-rose-500">*</span>
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="reg-nik" className="block text-xs font-bold text-slate-700">
+                        Nomor NIK (KTP) <span className="text-rose-500">*</span>
+                      </label>
+                      <span
+                        className={`text-[11px] font-bold font-mono ${
+                          form.nik.length === 16
+                            ? "text-emerald-600"
+                            : form.nik.length > 0
+                            ? "text-amber-600"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {form.nik.length} dari 16 digit
+                      </span>
+                    </div>
                     <div className="relative flex items-center">
                       <FiCreditCard className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
                       <input
                         id="reg-nik"
                         type="text"
+                        inputMode="numeric"
                         maxLength={16}
                         value={form.nik}
-                        onChange={(e) => setForm({ ...form, nik: e.target.value.replace(/\D/g, "") })}
+                        onChange={(e) => setForm({ ...form, nik: e.target.value.replace(/\D/g, "").slice(0, 16) })}
                         placeholder="16 digit nomor NIK"
-                        className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 font-mono text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                        className={`h-11 w-full rounded-xl border bg-white pl-10 pr-3 font-mono text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                          form.nik.length === 16
+                            ? "border-emerald-400 focus:border-emerald-500 focus:ring-emerald-500/20"
+                            : "border-slate-200 focus:border-blue-500 focus:ring-blue-500/20"
+                        }`}
                       />
                     </div>
                   </div>
 
                   <div>
                     <label htmlFor="reg-bplace" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Tempat Lahir
+                      Tempat Lahir <span className="font-normal text-slate-400">(Opsional)</span>
                     </label>
                     <div className="relative flex items-center">
                       <FiMapPin className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -516,9 +660,26 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="reg-bdate" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Tanggal Lahir
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="reg-bdate" className="block text-xs font-bold text-slate-700">
+                        Tanggal Lahir <span className="text-rose-500">*</span>
+                      </label>
+                      {(() => {
+                        const age = calcAgeYears(form.birth_date);
+                        if (age === null) {
+                          return <span className="text-[11px] font-semibold text-slate-400">Min. 21 tahun</span>;
+                        }
+                        return (
+                          <span
+                            className={`text-[11px] font-bold ${
+                              age >= MIN_COURIER_AGE ? "text-emerald-600" : "text-rose-600"
+                            }`}
+                          >
+                            {age} tahun{age < MIN_COURIER_AGE ? " · Di bawah 21 tahun" : ""}
+                          </span>
+                        );
+                      })()}
+                    </div>
                     <div className="relative flex items-center">
                       <FiCalendar className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
                       <input
@@ -526,7 +687,11 @@ export default function RegisterPage() {
                         type="date"
                         value={form.birth_date}
                         onChange={(e) => setForm({ ...form, birth_date: e.target.value })}
-                        className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-base sm:text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                        className={`h-11 w-full rounded-xl border bg-white pl-10 pr-3 text-base sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 ${
+                          form.birth_date && (calcAgeYears(form.birth_date) ?? 0) < MIN_COURIER_AGE
+                            ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                            : "border-slate-200 focus:border-blue-500 focus:ring-blue-500/20"
+                        }`}
                       />
                     </div>
                   </div>
@@ -556,7 +721,7 @@ export default function RegisterPage() {
 
                   <div>
                     <label htmlFor="reg-status" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Status
+                      Status <span className="font-normal text-slate-400">(Opsional)</span>
                     </label>
                     <select
                       id="reg-status"
@@ -612,7 +777,7 @@ export default function RegisterPage() {
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        placeholder="Contoh: nama@email.com"
+                        placeholder="nama@email.com"
                         className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
@@ -633,7 +798,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label htmlFor="reg-address" className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Alamat Lengkap
+                    Alamat Lengkap <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <FiHome className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
@@ -642,15 +807,17 @@ export default function RegisterPage() {
                       rows={2}
                       value={form.address}
                       onChange={(e) => setForm({ ...form, address: e.target.value })}
-                      placeholder="Masukkan alamat lengkap (jalan, nomor, RT/RW, kelurahan)"
+                      placeholder="Masukkan alamat lengkap (jalan, nomor, RT dan RW, kelurahan)"
                       className="w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 py-2.5 text-base sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Provinsi</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Provinsi <span className="text-rose-500">*</span>
+                    </label>
                     <select
                       value={form.province}
                       onChange={(e) => setForm({ ...form, province: e.target.value })}
@@ -661,7 +828,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Kota/Kabupaten</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Kota atau Kabupaten <span className="text-rose-500">*</span>
+                    </label>
                     <select
                       value={form.city_id}
                       onChange={(e) => handleCityChange(e.target.value)}
@@ -677,7 +846,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Kecamatan</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Kecamatan <span className="text-rose-500">*</span>
+                    </label>
                     <select
                       value={form.district_id}
                       disabled={!form.city_id}
@@ -694,7 +865,9 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Kelurahan/Desa</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Kelurahan atau Desa <span className="text-rose-500">*</span>
+                    </label>
                     <select
                       value={form.village_id}
                       disabled={!form.district_id}
@@ -713,7 +886,9 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">RT</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      RT <span className="font-normal text-slate-400">(Opsional)</span>
+                    </label>
                     <input
                       type="text"
                       maxLength={3}
@@ -724,7 +899,9 @@ export default function RegisterPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">RW</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      RW <span className="font-normal text-slate-400">(Opsional)</span>
+                    </label>
                     <input
                       type="text"
                       maxLength={3}
@@ -735,7 +912,9 @@ export default function RegisterPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Kode Pos</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Kode Pos <span className="font-normal text-slate-400">(Opsional)</span>
+                    </label>
                     <input
                       type="text"
                       maxLength={5}
@@ -762,7 +941,9 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Jenis Kendaraan</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Jenis Kendaraan <span className="text-rose-500">*</span>
+                  </label>
                   <select
                     value={form.vehicle_type}
                     onChange={(e) => {
@@ -777,13 +958,15 @@ export default function RegisterPage() {
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="Sepeda Motor">Sepeda Motor</option>
-                    <option value="Mobil Van / Blind Van">Mobil Van / Blind Van</option>
-                    <option value="Pick Up / Box">Pick Up / Box</option>
+                    <option value="Mobil Van / Blind Van">Mobil Van atau Blind Van</option>
+                    <option value="Pick Up / Box">Pick Up atau Box</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nomor Polisi (Plat)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nomor Polisi (Plat) <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
                     value={form.plate_number}
@@ -795,7 +978,7 @@ export default function RegisterPage() {
 
                 <div className="sm:col-span-2 space-y-2">
                   <label className="block text-xs font-bold text-slate-700">
-                    Cari dan Pilih Merek / Model Kendaraan (Terdaftar di Sistem)
+                    Cari dan Pilih Merek atau Model Kendaraan (Terdaftar di Sistem) <span className="text-rose-500">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <div className="sm:col-span-5 relative flex items-center">
@@ -840,7 +1023,7 @@ export default function RegisterPage() {
                             className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                           >
                             <option value="">
-                              -- Pilih Merek dan Model ({modelsForType.length} tersedia) --
+                              Pilih Merek dan Model ({modelsForType.length})
                             </option>
                             {modelsForType.map((m) => (
                               <option key={m.id} value={m.id}>
@@ -890,69 +1073,88 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nomor SIM Aktif</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nomor SIM Aktif <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={form.sim_number}
-                    onChange={(e) => setForm({ ...form, sim_number: e.target.value })}
-                    placeholder="Nomor SIM C / SIM A"
+                    onChange={(e) => setForm({ ...form, sim_number: e.target.value.replace(/\D/g, "") })}
+                    placeholder="Nomor SIM C atau SIM A"
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Upload 4 Dokumen Persyaratan */}
+              {/* Upload 5 Dokumen Persyaratan */}
               <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-xs font-extrabold text-slate-800">
-                    Unggah Foto Dokumen Persyaratan (JPG / PNG / WEBP, maks. 5 MB)
+                    Unggah Foto Dokumen Persyaratan (JPG, PNG, atau WEBP, maks. 5 MB) <span className="text-rose-500">*</span>
                   </span>
                   <span className="text-[11px] font-semibold text-slate-500">
-                    Ditinjau Admin / Supervisor
+                    Semua 5 dokumen wajib diunggah
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
                     { key: "ktp", label: "Foto KTP Asli" },
-                    { key: "sim", label: "Foto SIM C / A Aktif" },
+                    { key: "sim", label: "Foto SIM C atau A Aktif" },
                     { key: "stnk", label: "Foto STNK Kendaraan" },
                     { key: "selfie", label: "Swafoto Memegang KTP" },
-                  ].map((doc) => {
+                    { key: "bank_book", label: "Foto Buku Tabungan" },
+                  ].map((doc, idx) => {
                     const url = form[`doc_${doc.key}_url`];
                     const isUp = uploadingDoc === doc.key;
                     return (
-                      <label
+                      <div
                         key={doc.key}
-                        className={`flex items-center gap-3 rounded-2xl border border-dashed p-3 cursor-pointer transition-colors ${
+                        className={`flex items-center gap-3 rounded-2xl border border-dashed p-3 transition-colors ${
+                          idx === 4 ? "sm:col-span-2" : ""
+                        } ${
                           url
                             ? "border-emerald-300 bg-emerald-50/50"
                             : "border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/30"
                         }`}
                       >
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          className="hidden"
-                          onChange={(e) => handleDocUpload(doc.key, e.target.files?.[0])}
-                        />
-                        {url ? (
-                          <img
-                            src={url}
-                            alt={doc.label}
-                            className="h-12 w-12 rounded-xl object-cover border border-emerald-200 shrink-0"
+                        <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => handleDocUpload(doc.key, e.target.files?.[0])}
                           />
-                        ) : (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                            <FiUploadCloud className="h-5 w-5" />
+                          {url ? (
+                            <img
+                              src={url}
+                              alt={doc.label}
+                              className="h-12 w-12 rounded-xl object-cover border border-emerald-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                              <FiUploadCloud className="h-5 w-5" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-extrabold text-slate-800">
+                              {doc.label} <span className="text-rose-500">*</span>
+                            </div>
+                            <div className="text-[11px] font-semibold text-slate-500 truncate">
+                              {isUp ? "Mengunggah..." : url ? "Terunggah · Klik untuk ganti" : "Klik untuk pilih foto"}
+                            </div>
                           </div>
+                        </label>
+                        {url && !isUp && (
+                          <button
+                            type="button"
+                            onClick={() => setForm((p) => ({ ...p, [`doc_${doc.key}_url`]: "" }))}
+                            className="shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          >
+                            Hapus
+                          </button>
                         )}
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-extrabold text-slate-800">{doc.label}</div>
-                          <div className="text-[11px] font-semibold text-slate-500 truncate">
-                            {isUp ? "Mengunggah..." : url ? "Terunggah · Klik untuk ganti" : "Klik untuk pilih foto"}
-                          </div>
-                        </div>
-                      </label>
+                      </div>
                     );
                   })}
                 </div>
@@ -972,55 +1174,71 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nama Bank</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nama Bank <span className="text-rose-500">*</span>
+                  </label>
                   <select
                     value={form.bank_name}
                     onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                   >
-                    <option value="BRI">Bank BRI</option>
-                    <option value="BCA">Bank BCA</option>
-                    <option value="Mandiri">Bank Mandiri</option>
-                    <option value="BNI">Bank BNI</option>
-                    <option value="Bank Jatim">Bank Jatim</option>
+                    <option value="">Pilih bank tujuan</option>
+                    {INDONESIAN_BANKS.map((grp) => (
+                      <optgroup key={grp.group} label={grp.group}>
+                        {grp.options.map((b) => (
+                          <option key={b.value} value={b.value}>
+                            {b.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nomor Rekening</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nomor Rekening <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
+                    inputMode="numeric"
                     value={form.bank_account}
                     onChange={(e) => setForm({ ...form, bank_account: e.target.value.replace(/\D/g, "") })}
-                    placeholder="Nomor rekening pencairan insentif"
+                    placeholder="Nomor rekening pencairan"
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 font-mono text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nama Pemilik Rekening</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nama Pemilik Rekening <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
                     value={form.bank_holder}
                     onChange={(e) => setForm({ ...form, bank_holder: e.target.value })}
-                    placeholder="Sesuai buku tabungan / KTP"
+                    placeholder="Sesuai buku tabungan atau KTP"
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nama Kontak Darurat</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nama Kontak Darurat <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="text"
                     value={form.emergency_name}
                     onChange={(e) => setForm({ ...form, emergency_name: e.target.value })}
-                    placeholder="Keluarga / kerabat terdekat"
+                    placeholder="Nama kerabat terdekat"
                     className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Nomor HP Kontak Darurat</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Nomor HP Kontak Darurat <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="tel"
                     value={form.emergency_phone}
@@ -1055,7 +1273,7 @@ export default function RegisterPage() {
                       onChange={(e) => handleHubChange(e.target.value)}
                       className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                     >
-                      <option value="">-- Pilih Gerai / Hub Penempatan --</option>
+                      <option value="">-- Pilih Gerai atau Hub Penempatan --</option>
                       {hubs.map((h) => (
                         <option key={h.id} value={h.id}>
                           {h.name} ({h.city_name})
@@ -1075,7 +1293,9 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Pilihan Jadwal Kerja</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Pilihan Jadwal Kerja <span className="text-rose-500">*</span>
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {[
                       "Pagi (07:00 - 15:00)",
@@ -1163,9 +1383,25 @@ export default function RegisterPage() {
                     <span className="text-slate-500">NIK (16 Digit)</span>
                     <span className="font-mono font-bold text-slate-900">{form.nik}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">WhatsApp / Email</span>
-                    <span className="font-bold text-slate-900">{form.phone} / {form.email}</span>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">WhatsApp</span>
+                    <span className="font-bold text-slate-900">{form.phone}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Email</span>
+                    <span className="font-bold text-slate-900">{form.email}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Kendaraan</span>
+                    <span className="font-bold text-slate-900">
+                      {form.vehicle_brand || form.vehicle_type} ({form.plate_number || "-"})
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Rekening Bank</span>
+                    <span className="font-mono font-bold text-slate-900">
+                      {form.bank_name} · {form.bank_account || "-"}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Hub Penempatan</span>
@@ -1199,19 +1435,18 @@ export default function RegisterPage() {
 
           {/* Bottom Navigation Buttons */}
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={handlePrev}
-              disabled={step === 1}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-5 text-sm font-bold transition-colors ${
-                step === 1
-                  ? "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
-              }`}
-            >
-              <FiChevronLeft className="h-4 w-4" />
-              <span>Sebelumnya</span>
-            </button>
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <FiChevronLeft className="h-4 w-4" />
+                <span>Sebelumnya</span>
+              </button>
+            ) : (
+              <div />
+            )}
 
             {step < 5 ? (
               <button

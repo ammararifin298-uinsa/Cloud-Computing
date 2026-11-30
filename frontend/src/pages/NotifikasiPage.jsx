@@ -211,12 +211,12 @@ export default function NotifikasiPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 lg:flex items-center gap-2 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={loadNotifications}
               disabled={loading}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap"
             >
               <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
               <span>Segarkan</span>
@@ -225,9 +225,9 @@ export default function NotifikasiPage() {
             <button
               type="button"
               onClick={markAllRead}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 sm:px-4 text-xs font-extrabold text-white shadow-xs cursor-pointer whitespace-nowrap"
             >
-              <FiCheck className="h-3.5 w-3.5" />
+              <FiCheck className="h-3.5 w-3.5 shrink-0" />
               <span>Tandai Semua Dibaca</span>
             </button>
           </div>
@@ -235,31 +235,34 @@ export default function NotifikasiPage() {
       </div>
 
       {/* FILTER TABS & SEARCH */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: "all", label: `Semua (${notifications.length})` },
-            { id: "unread", label: `Belum Dibaca (${unreadCount})` },
-            ...(canCheckpoint ? [{ id: "pickup", label: "Pickup Online" }] : []),
-            { id: "shipment", label: "Pengiriman" },
-            ...(canReviewCouriers ? [{ id: "admin", label: "Persetujuan Kurir" }] : []),
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`min-h-[38px] rounded-xl px-4 text-xs font-bold transition-colors cursor-pointer ${
-                tab === t.id
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative min-w-0">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pr-8 sm:pr-0 flex-nowrap sm:flex-wrap">
+            {[
+              { id: "all", label: `Semua (${notifications.length})` },
+              { id: "unread", label: `Belum Dibaca (${unreadCount})` },
+              ...(canCheckpoint ? [{ id: "pickup", label: "Pickup Online" }] : []),
+              { id: "shipment", label: "Pengiriman" },
+              ...(canReviewCouriers ? [{ id: "admin", label: "Persetujuan Kurir" }] : []),
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`min-h-[38px] shrink-0 whitespace-nowrap rounded-xl px-4 text-xs font-bold transition-colors cursor-pointer ${
+                  tab === t.id
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#f3f6fc] to-transparent sm:hidden" />
         </div>
 
-        <div className="relative w-full sm:w-[280px]">
+        <div className="relative w-full lg:w-[280px] shrink-0">
           <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           <input
             type="text"

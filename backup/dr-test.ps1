@@ -66,15 +66,21 @@ Write-Host "[$(NowIso)] [D2] Menyalakan kembali container db-primary dan memulih
 docker start lacakin-db-primary | Out-Null
 docker exec lacakin-backup /restore.sh $snapFile
 
-# Ukur RTO sampai POST /api/events (input tracking logistik baru) benar-benar sukses (HTTP 201)!
+# Ukur RTO sampai POST /api/events (input tracking logistik baru dengan foto bukti valid) benar-benar sukses (HTTP 201)!
+$tinyPngB64D2 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 $postSuccess = $false
-for ($attempt = 1; $attempt -le 30; $attempt++) {
+for ($attempt = 1; $attempt -le 45; $attempt++) {
   try {
+    $upD2 = Invoke-RestMethod -Uri "$BaseUrl/api/uploads" -Method Post -Headers $authHeaders -ContentType "application/json" -Body (@{
+      shipment_code = $testResi
+      content_base64 = $tinyPngB64D2
+    } | ConvertTo-Json -Compress)
     $evBody = @{
       shipment_code = $testResi
       status = "DALAM_PERJALANAN"
       location = "Hub Sidoarjo (Uji Pemulihan DR)"
       notes = "Input tracking baru pasca pemulihan DR Kelompok 6"
+      proof_object_key = $upD2.object_key
     } | ConvertTo-Json -Compress
     $evRes = Invoke-RestMethod -Uri "$BaseUrl/api/events" -Method Post -Headers $authHeaders -ContentType "application/json" -Body $evBody
     if ($evRes.shipment_code -eq $testResi) {
@@ -82,12 +88,16 @@ for ($attempt = 1; $attempt -le 30; $attempt++) {
       break
     }
   } catch {
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 1000
   }
 }
 $swD2.Stop()
 $rtoD2Sec = [math]::Round($swD2.Elapsed.TotalSeconds, 2)
-Write-Host "[$(NowIso)] [D2] SUKSES! Sistem siap dan berhasil menerima input tracking baru ($testResi -> DALAM_PERJALANAN) | RTO Aktual = $rtoD2Sec detik"
+if (-not $postSuccess) {
+  throw "[D2] GAGAL: Sistem tidak menerima input tracking baru setelah $rtoD2Sec detik!"
+}
+$afterCounts = docker exec lacakin-db-primary psql -U logistik -d logistik -t -A -c "SELECT COUNT(*) || ' shipments, ' || (SELECT COUNT(*) FROM tracking_events) || ' events' FROM shipments WHERE deleted_at IS NULL;"
+Write-Host "[$(NowIso)] [D2] SUKSES! Sistem siap dan berhasil menerima input tracking baru ($testResi -> DALAM_PERJALANAN) | RTO Aktual = $rtoD2Sec detik | DB Pasca Restore: $afterCounts"
 
 Write-Host "`n=== [3] SKENARIO D4 (HUMAN ERROR): HAPUS DATA & RESTORE DARI BACKUP ==="
 $swD4 = [System.Diagnostics.Stopwatch]::StartNew()

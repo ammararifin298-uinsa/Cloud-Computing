@@ -1,12 +1,13 @@
 {
   "name": "lacakin-backend",
-  "version": "2.0.0",
+  "version": "2.5.0",
   "type": "module",
   "description": "LacakIn Express.js Microservices (tracking, auth, media) with OOP, PgBouncer R/W Split, and MinIO",
   "scripts": {
     "start:tracking": "node src/trackingServer.js",
     "start:auth": "node src/authServer.js",
     "start:media": "node src/mediaServer.js",
+    "seed:media": "node src/scripts/seedDummyMedia.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

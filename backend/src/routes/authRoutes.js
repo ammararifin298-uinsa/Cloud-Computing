@@ -35,10 +35,11 @@ const registerSchema = z.object({
   vehicle_year: z.coerce.number().int().min(1990).max(2027).optional().nullable(),
   plate_number: z.string().trim().max(20).optional().nullable(),
   sim_number: z.string().trim().max(30).optional().nullable(),
-  doc_ktp_url: z.string().trim().max(240).optional().nullable(),
-  doc_sim_url: z.string().trim().max(240).optional().nullable(),
-  doc_stnk_url: z.string().trim().max(240).optional().nullable(),
-  doc_selfie_url: z.string().trim().max(240).optional().nullable(),
+  doc_ktp_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_sim_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_stnk_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_selfie_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_bank_book_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
   username: z.string().regex(/^[a-zA-Z0-9_.-]{3,40}$/, "Username minimal 3 karakter alfanumerik"),
   password: z.string().min(6, "Kata sandi minimal 6 karakter").max(100),
 });
@@ -86,13 +87,14 @@ const hrFieldsSchema = {
   vehicle_year: z.coerce.number().int().min(1990).max(2027).optional().nullable(),
   plate_number: z.string().trim().max(20).optional().nullable(),
   sim_number: z.string().trim().max(30).optional().nullable(),
-  doc_ktp_url: z.string().trim().max(240).optional().nullable(),
-  doc_sim_url: z.string().trim().max(240).optional().nullable(),
-  doc_stnk_url: z.string().trim().max(240).optional().nullable(),
-  doc_selfie_url: z.string().trim().max(240).optional().nullable(),
-  doc_ijazah_url: z.string().trim().max(240).optional().nullable(),
-  doc_skck_url: z.string().trim().max(240).optional().nullable(),
-  doc_contract_url: z.string().trim().max(240).optional().nullable(),
+  doc_ktp_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_sim_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_stnk_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_selfie_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_ijazah_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_skck_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_contract_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
+  doc_bank_book_url: z.string().trim().max(240).regex(/^\/uploads\/[a-zA-Z0-9/_.-]+$/).optional().nullable(),
 };
 
 const userUpdateSchema = z.object({
@@ -181,6 +183,14 @@ export function createAuthRouter() {
     }
   });
 
+  router.post("/api/auth/logout", authenticate, async (req, res, next) => {
+    try {
+      res.json(await AuthService.logout(req.user.id));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.patch("/api/auth/me", authenticate, async (req, res, next) => {
     try {
       const body = selfProfileSchema.parse(req.body);
@@ -241,6 +251,19 @@ export function createAuthRouter() {
   });
 
   router.post(
+    "/api/users/:id/reset-password",
+    ...requireRoles(Permission.MANAGE_USERS),
+    async (req, res, next) => {
+      try {
+        const id = Number(req.params.id);
+        res.json(await AuthService.adminResetPassword(id, req.user));
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
     "/api/users/upload-doc",
     ...requireRoles(Permission.MANAGE_USERS),
     docUpload.single("file"),
@@ -269,6 +292,19 @@ export function createAuthRouter() {
         }
         const docType = req.body?.doc_type || "ktp";
         res.status(201).json(await AuthService.uploadEmployeeDoc(id, req.file.buffer, docType, req.user));
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    "/api/users/:id/docs/:docType",
+    ...requireRoles(Permission.MANAGE_USERS),
+    async (req, res, next) => {
+      try {
+        const id = Number(req.params.id);
+        res.json(await AuthService.deleteEmployeeDoc(id, req.params.docType, req.user));
       } catch (err) {
         next(err);
       }

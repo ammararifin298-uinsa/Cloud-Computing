@@ -63,7 +63,11 @@ function applyScope(where, params, actor, scope = null) {
 }
 
 function csvCell(v) {
-  return `"${String(v ?? "").replace(/"/g, '""')}"`;
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 export class ReportExportService {
@@ -233,7 +237,7 @@ export class ReportExportService {
       } else if (role === "operator") {
         kpis = [
           { lbl: "TOTAL PAKET HUB", val: `${totalShip} Paket`, sub: `Loket: ${s.loket_count || 0} | Online: ${s.online_count || 0}` },
-          { lbl: "PENERIMAAN LUNAS", val: formatRupiah(s.paid_total || 0), sub: "Tunai / QRIS loket" },
+          { lbl: "PENERIMAAN LUNAS", val: formatRupiah(s.paid_total || 0), sub: "Pembayaran Lunas" },
           { lbl: "TAGIHAN COD", val: formatRupiah(s.cod_total || 0), sub: `Terkumpul: ${formatRupiah(s.cod_collected || 0)}` },
           { lbl: "BERAT DITANGANI", val: `${s.total_weight_kg || 0} kg`, sub: `Belum bayar: ${formatRupiah(s.unpaid_total || 0)}` },
         ];
@@ -241,7 +245,7 @@ export class ReportExportService {
         kpis = [
           { lbl: "TOTAL PENGIRIMAN HUB", val: `${totalShip} Paket`, sub: `${s.in_progress_count || 0} dalam proses` },
           { lbl: "SLA KEBERHASILAN", val: `${slaPct}%`, sub: `${delivered} selesai` },
-          { lbl: "GAGAL / RETUR", val: `${s.failed_or_return_count || 0} Paket`, sub: "Perlu tindak lanjut" },
+          { lbl: "GAGAL DAN RETUR", val: `${s.failed_or_return_count || 0} Paket`, sub: "Perlu tindak lanjut" },
           { lbl: "KURIR AKTIF", val: `${(reportData.courier_performance || []).length} Kurir`, sub: `COD: ${formatRupiah(s.cod_collected || 0)}` },
         ];
       } else {

@@ -17,11 +17,26 @@ export class ResiGenerator {
     return String((10 - (total % 10)) % 10);
   }
 
+  /**
+   * Convert a Date to Asia/Jakarta (WIB, UTC+7) calendar components so resi YYMMDD
+   * and daily counter resets occur at 00:00 WIB rather than 07:00 WIB (00:00 UTC).
+   */
+  static toWibParts(dateObj = new Date()) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    const wib = new Date(d.getTime() + 7 * 3_600_000);
+    const yyyy = String(wib.getUTCFullYear());
+    const mm = String(wib.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(wib.getUTCDate()).padStart(2, "0");
+    return { yyyy, yy: yyyy.slice(-2), mm, dd, isoDate: `${yyyy}-${mm}-${dd}` };
+  }
+
+  static toWibDateString(dateObj = new Date()) {
+    return this.toWibParts(dateObj).isoDate;
+  }
+
   static formatResi(dateObj, seqNum, serviceCode = "REG") {
     const svc = String(serviceCode || "REG").trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || "REG";
-    const yy = String(dateObj.getUTCFullYear()).slice(-2);
-    const mm = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
-    const dd = String(dateObj.getUTCDate()).padStart(2, "0");
+    const { yy, mm, dd } = this.toWibParts(dateObj);
     const datePart = `${yy}${mm}${dd}`;
     const seqPart = String(seqNum).padStart(5, "0");
     const check = this.luhnCheckDigit(datePart + seqPart);

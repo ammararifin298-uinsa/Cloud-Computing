@@ -339,7 +339,7 @@ export default function PengirimanPage() {
   <div class="summary">
     <div class="card"><div class="card-label">Total Paket</div><div class="card-val">${filteredItems.length} Paket</div></div>
     <div class="card"><div class="card-label">Selesai Diterima</div><div class="card-val">${doneCount} Paket</div></div>
-    <div class="card"><div class="card-label">Dalam Proses / Transit</div><div class="card-val">${transitCount} Paket</div></div>
+    <div class="card"><div class="card-label">Sedang Dalam Proses</div><div class="card-val">${transitCount} Paket</div></div>
     <div class="card"><div class="card-label">Total Nilai Pengiriman</div><div class="card-val">${esc(formatRupiah(totalRevenue))}</div></div>
   </div>
   <table>
@@ -359,7 +359,7 @@ export default function PengirimanPage() {
     <tbody>${rowsHtml}</tbody>
   </table>
   <div class="footer">
-    <div>Dokumen ini dihasilkan otomatis oleh sistem LacakIn v2.</div>
+    <div>Dokumen ini dihasilkan otomatis oleh sistem LacakIn.</div>
     <div>Halaman Laporan Operasional Resmi</div>
   </div>
   <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };</script>
@@ -409,18 +409,18 @@ export default function PengirimanPage() {
           <Link to="/" className="hover:text-blue-600 inline-flex items-center text-slate-500 no-underline">
             <FiHome className="h-3.5 w-3.5" />
           </Link>
-          <span>/</span>
+          <span>›</span>
           <span>Operasional</span>
-          <span>/</span>
-          <span className="text-slate-700 font-bold">Daftar Pengiriman</span>
+          <span>›</span>
+          <span className="text-slate-700 font-bold whitespace-nowrap">Daftar Pengiriman</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
             <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-100/80 text-blue-700 shadow-xs">
               <FiLayers className="h-6 w-6" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                 Daftar Pengiriman
               </h1>
@@ -430,11 +430,11 @@ export default function PengirimanPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-center gap-2 w-full lg:w-auto shrink-0">
             {canCreate && (
               <Link
                 to="/kirim"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:opacity-95 no-underline"
+                className="col-span-2 sm:col-span-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:opacity-95 no-underline whitespace-nowrap"
               >
                 <FiPlus className="h-4 w-4" />
                 Buat Pesanan
@@ -443,7 +443,7 @@ export default function PengirimanPage() {
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <FiDownload className="h-4 w-4 text-slate-500" />
               Ekspor CSV
@@ -451,7 +451,7 @@ export default function PengirimanPage() {
             <button
               type="button"
               onClick={handlePrintReport}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
             >
               <FiPrinter className="h-4 w-4 text-slate-500" />
               Cetak PDF
@@ -502,7 +502,7 @@ export default function PengirimanPage() {
             <FiAlertCircle className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-slate-600 truncate">Tertunda / Retur</div>
+            <div className="text-xs font-semibold text-slate-600 truncate">Kendala dan Retur</div>
             <div className="text-2xl font-extrabold text-slate-900 leading-tight">{stats.tertunda}</div>
           </div>
         </div>
@@ -589,8 +589,8 @@ export default function PengirimanPage() {
 
         <div className="space-y-4">
           {/* Filter Bar */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[260px]">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-nowrap items-center gap-2.5">
+            <div className="relative sm:col-span-2 xl:flex-1 xl:min-w-[210px]">
               <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
               <input
                 type="text"
@@ -604,7 +604,7 @@ export default function PengirimanPage() {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-full xl:w-auto xl:min-w-0 xl:max-w-[165px] rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
             >
               <option value="">Semua Status</option>
               {Object.entries(STATUS_LABEL).map(([k, v]) => (
@@ -617,7 +617,7 @@ export default function PengirimanPage() {
             <select
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-full xl:w-auto xl:min-w-0 xl:max-w-[160px] rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
             >
               <option value="">Semua Layanan</option>
               <option value="REG">REG (Reguler)</option>
@@ -630,9 +630,9 @@ export default function PengirimanPage() {
               <select
                 value={scopeFilter}
                 onChange={(e) => setScopeFilter(e.target.value)}
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                className="h-10 w-full xl:w-auto xl:min-w-0 xl:max-w-[200px] rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
               >
-                <option value="">Tugas Saya + Antrean Pickup</option>
+                <option value="">Tugas Saya dan Antrean Pickup</option>
                 <option value="mine">Hanya Paket Tugas Saya</option>
               </select>
             )}
@@ -642,7 +642,7 @@ export default function PengirimanPage() {
                 <select
                   value={courierFilter}
                   onChange={(e) => setCourierFilter(e.target.value)}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                  className="h-10 w-full xl:w-auto xl:min-w-0 xl:max-w-[175px] rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
                 >
                   <option value="">Semua Kurir</option>
                   <option value="unassigned">Belum Ditugaskan</option>
@@ -656,9 +656,9 @@ export default function PengirimanPage() {
                 <select
                   value={hubFilter}
                   onChange={(e) => setHubFilter(e.target.value)}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+                  className="h-10 w-full xl:w-auto xl:min-w-[150px] xl:max-w-[210px] rounded-xl border border-slate-200 bg-white px-3 text-xs sm:text-sm font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="">Semua Gudang / Hub</option>
+                  <option value="">Semua Hub</option>
                   {hubs.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.name} ({h.code})
@@ -671,7 +671,7 @@ export default function PengirimanPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+              className="w-full sm:col-span-2 xl:w-auto xl:ml-auto inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 text-xs font-bold text-blue-700 hover:bg-blue-100/80 transition-colors cursor-pointer"
             >
               <FiRotateCcw className="h-3.5 w-3.5" />
               Reset Filter
@@ -682,7 +682,118 @@ export default function PengirimanPage() {
 
           {/* Shipments Table Card */}
           <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredItems.length === 0 && !loading ? (
+                <div className="py-10 px-4 text-center text-sm text-slate-400">
+                  Tidak ada pengiriman yang cocok dengan filter saat ini.
+                </div>
+              ) : (
+                filteredItems.map((i) => {
+                  const svc = (i.service_code || "REG").toUpperCase();
+                  const svcBadge =
+                    svc === "EXP"
+                      ? "bg-violet-100 text-violet-700"
+                      : svc === "SDY"
+                        ? "bg-amber-100 text-amber-700"
+                        : svc === "KRG"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-slate-100 text-slate-700";
+                  return (
+                    <div key={`m-${i.code}`} className="p-4 space-y-3 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/lacak?code=${encodeURIComponent(i.code)}`}
+                            className="mono block font-extrabold text-sm text-blue-600 hover:underline no-underline truncate"
+                          >
+                            {i.code}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold ${svcBadge}`}>
+                              {svc}
+                            </span>
+                            {i.package_type && (
+                              <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                                {i.package_type}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <StatusBadge status={i.current_status} />
+                      </div>
+
+                      <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 space-y-1.5">
+                        <div className="flex items-start gap-1.5 font-semibold text-slate-700 leading-snug">
+                          <FiMapPin className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />
+                          <span>{i.current_location}</span>
+                        </div>
+                        {(i.origin_hub_code || i.dest_hub_code) && (
+                          <div className="text-[11px] text-slate-400 pl-5">
+                            {i.origin_hub_code || "-"} → {i.dest_hub_code || "-"}
+                            {i.last_hub_code ? ` · Terakhir: ${i.last_hub_code}` : ""}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          {i.assigned_courier_name ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-100">
+                              <FiUser className="h-3 w-3 shrink-0" />
+                              <span>{i.assigned_courier_name}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                              Belum ditugaskan
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <div className="font-extrabold text-slate-900">{formatRupiah(i.total_cost)}</div>
+                          <div className="text-[10.5px] text-slate-400">{formatDateTime(i.updated_at)}</div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        {canAssign &&
+                          !["BATAL", "SELESAI", "RETUR"].includes(i.current_status) &&
+                          !(i.channel === "ONLINE" && i.payment_status === "UNPAID") && (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(i)}
+                              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                            >
+                              <FiUserCheck className="h-3.5 w-3.5" />
+                              Tugaskan
+                            </button>
+                          )}
+                        <Link
+                          to={`/lacak?code=${encodeURIComponent(i.code)}`}
+                          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 no-underline"
+                        >
+                          <FiExternalLink className="h-3.5 w-3.5" />
+                          Detail Resi
+                        </Link>
+                        {canDelete && ["BOOKED", "BATAL"].includes(i.current_status) && (
+                          <button
+                            type="button"
+                            onClick={() => remove(i.code)}
+                            title="Hapus pengiriman"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                          >
+                            <FiTrash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -775,7 +886,9 @@ export default function PengirimanPage() {
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            {canAssign && (
+                            {canAssign &&
+                              !["BATAL", "SELESAI", "RETUR"].includes(i.current_status) &&
+                              !(i.channel === "ONLINE" && i.payment_status === "UNPAID") && (
                               <button
                                 type="button"
                                 onClick={() => openAssignModal(i)}
@@ -792,7 +905,7 @@ export default function PengirimanPage() {
                             >
                               <FiExternalLink className="h-3.5 w-3.5" />
                             </Link>
-                            {canDelete && (
+                            {canDelete && ["BOOKED", "BATAL"].includes(i.current_status) && (
                               <button
                                 type="button"
                                 onClick={() => remove(i.code)}
@@ -864,25 +977,52 @@ export default function PengirimanPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="assign-courier-select" className="block text-xs font-bold text-slate-700">
-                Pilih Kurir Penanggung Jawab
-              </label>
-              <select
-                id="assign-courier-select"
-                value={assignCourierId}
-                onChange={(e) => setAssignCourierId(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
-              >
-                <option value="">-- Lepas Penugasan (Belum Ditugaskan) --</option>
-                {couriers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.full_name} ({c.employee_code}) · {c.hub_name || c.station || "Umum"} · {c.active_shipments} paket aktif
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-400">
-                Setelah ditugaskan, hanya kurir terpilih yang dapat memindai dan memproses resi ini.
-              </p>
+              {(() => {
+                const isPickupPhase = ["BOOKED", "DIPICKUP", "DITERIMA"].includes(
+                  assignTarget.current_status
+                );
+                const regionalCouriers = couriers.filter((c) => {
+                  const matchOrigin =
+                    (c.city_id && c.city_id === assignTarget.origin_city_id) ||
+                    (c.hub_id && c.hub_id === assignTarget.origin_hub_id);
+                  const matchDest =
+                    (c.city_id && c.city_id === assignTarget.dest_city_id) ||
+                    (c.hub_id && c.hub_id === assignTarget.dest_hub_id);
+                  return isPickupPhase ? matchOrigin : matchOrigin || matchDest;
+                });
+                const regionText = isPickupPhase
+                  ? `Pickup Area ${assignTarget.origin_city || assignTarget.origin_hub_name || "Asal"}`
+                  : `Rute ${assignTarget.origin_city || "Asal"} → ${assignTarget.dest_city || "Tujuan"}`;
+
+                return (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="assign-courier-select" className="block text-xs font-bold text-slate-700">
+                        Pilih Kurir Penanggung Jawab
+                      </label>
+                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-extrabold text-blue-700">
+                        Wilayah: {regionText}
+                      </span>
+                    </div>
+                    <select
+                      id="assign-courier-select"
+                      value={assignCourierId}
+                      onChange={(e) => setAssignCourierId(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                    >
+                      <option value="">-- Lepas Penugasan (Belum Ditugaskan) --</option>
+                      {regionalCouriers.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.full_name} ({c.employee_code}) · {c.city_name || c.hub_name || c.station || "Umum"} · {c.active_shipments} paket aktif
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-slate-400">
+                      Kurir dibatasi sesuai wilayah penugasan ({regionalCouriers.length} kurir aktif di wilayah ini) agar tidak lintas daerah.
+                    </p>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="flex justify-end gap-2 pt-1">

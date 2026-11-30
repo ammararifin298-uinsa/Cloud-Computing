@@ -94,7 +94,7 @@ export default function BerandaPage() {
   const stats = [
     { value: "38", label: "Kabupaten dan Kota", sub: "Seluruh Provinsi Jawa Timur" },
     { value: "666", label: "Kecamatan Terjangkau", sub: "Hingga 8.494 kelurahan/desa" },
-    { value: "32", label: "Gerai dan Hub Aktif", sub: "Terhubung ke Gudang Rungkut" },
+    { value: "54", label: "Gerai dan Hub Aktif", sub: "Terhubung ke Gudang Rungkut" },
     { value: "4", label: "Layanan Pengiriman", sub: "Reguler, Ekspres, Sameday, Kargo" },
   ];
 
@@ -153,24 +153,24 @@ export default function BerandaPage() {
               </p>
 
               {/* Pure Company Profile CTA Actions */}
-              <div className="mt-6 flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+              <div className="mt-6 grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2.5">
                 <Link
                   to="/lacak"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-white px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-[#0b2363] shadow-lg shadow-blue-950/20 hover:bg-blue-50 transition-colors no-underline whitespace-nowrap"
+                  className="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-white px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-[#0b2363] shadow-lg shadow-blue-950/20 hover:bg-blue-50 transition-colors no-underline whitespace-nowrap"
                 >
                   <FiSearch className="h-4 w-4 text-blue-600 shrink-0" />
                   <span>Lacak Paket Sekarang</span>
                 </Link>
                 <Link
                   to="/tarif"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-white/30 bg-white/15 backdrop-blur-md px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-white/25 transition-colors no-underline whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-white/30 bg-white/15 backdrop-blur-md px-3 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-white/25 transition-colors no-underline whitespace-nowrap"
                 >
                   <FiSliders className="h-4 w-4 text-sky-300 shrink-0" />
                   <span>Cek Tarif Jatim</span>
                 </Link>
                 <Link
                   to="/kirim"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-400/20 backdrop-blur-md px-4 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-sky-400/30 transition-colors no-underline whitespace-nowrap"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-400/20 backdrop-blur-md px-3 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-sky-400/30 transition-colors no-underline whitespace-nowrap"
                 >
                   <FiPackage className="h-4 w-4 text-sky-200 shrink-0" />
                   <span>Kirim Paket Online</span>
@@ -254,23 +254,23 @@ export default function BerandaPage() {
                   className={`rounded-2xl border bg-gradient-to-br ${s.bg} p-5 flex flex-col justify-between gap-4 shadow-xs hover:shadow-md transition-shadow`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <div className={`grid h-11 w-11 place-items-center rounded-2xl ${s.iconBg}`}>
-                        <SIcon className="h-5 w-5" />
-                      </div>
-                      <span className="rounded-lg bg-white/90 border border-slate-200/80 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-700">
-                        {s.code}
-                      </span>
-                    </div>
-                    <div className="mb-3 overflow-hidden rounded-xl border border-slate-200/70 bg-white">
+                    <div className="relative mb-3.5 overflow-hidden rounded-xl border border-slate-200/70 bg-white">
                       <img
                         src={s.image}
                         alt={`Layanan ${s.name}`}
-                        className="aspect-[3/2] w-full object-contain"
+                        className="aspect-[16/10] w-full object-contain p-1.5"
                       />
+                      <span className="absolute right-2.5 top-2.5 rounded-lg bg-white/95 border border-slate-200/80 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-700 shadow-xs">
+                        {s.code}
+                      </span>
                     </div>
-                    <h3 className="text-lg font-extrabold text-slate-900">{s.name}</h3>
-                    <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+                    <div className="flex items-center gap-2.5">
+                      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${s.iconBg}`}>
+                        <SIcon className="h-4 w-4" />
+                      </div>
+                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">{s.name}</h3>
+                    </div>
+                    <p className="mt-2 text-xs text-slate-600 leading-relaxed">{s.desc}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <Link
@@ -300,7 +300,7 @@ export default function BerandaPage() {
               Jangkauan Layanan Kami
             </h2>
             <p className="text-sm text-slate-500 mt-1">
-              Meliputi 38 kabupaten dan kota serta 32 titik hub di seluruh Jawa Timur.
+              Meliputi 38 kabupaten dan kota serta 54 titik hub di seluruh Jawa Timur.
             </p>
           </div>
 

@@ -174,7 +174,7 @@ export default function DashboardPage() {
   const ROLE_HERO = {
     superadmin: {
       badge: "Superadmin · Kendali Penuh",
-      title: "Pusat Kendali Sistem LacakIn v2.",
+      title: "Pusat Kendali Sistem LacakIn.",
       sub: "Pantau seluruh operasional pengiriman Jawa Timur, manajemen akun pegawai, dan cadangan basis data.",
       actions: [
         { to: "/kirim", label: "Buat Pesanan Baru", primary: true },
@@ -233,35 +233,35 @@ export default function DashboardPage() {
 
       {/* ROW 1: Hero Banner + Ringkasan Hari Ini */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-8 relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#123892] via-[#1c56d1] to-[#2e7cf6] p-6 sm:p-7 text-white shadow-lg shadow-blue-900/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div className="max-w-lg z-10">
+        <div className="xl:col-span-8 relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#123892] via-[#1c56d1] to-[#2e7cf6] p-6 sm:p-7 text-white shadow-lg shadow-blue-900/15 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+          <div className="min-w-0 flex-1 z-10 w-full">
             <span className="inline-block rounded-full bg-white/15 border border-white/20 px-3 py-0.5 text-[11px] font-bold text-sky-200 mb-2.5">
               {hero.badge}
             </span>
             <h1 className="text-2xl sm:text-[26px] font-extrabold leading-tight tracking-tight">
               {hero.title}
             </h1>
-            <p className="mt-2 text-sm text-blue-100 leading-relaxed">
+            <p className="mt-2 text-sm text-blue-100 leading-relaxed max-w-xl">
               {hero.sub}
             </p>
-            <div className="mt-5 flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               {hero.actions.map((act) => (
                 <Link
                   key={act.to}
                   to={act.to}
                   className={
                     act.primary
-                      ? "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-4 text-xs sm:text-[13px] font-bold text-[#123892] shadow-md hover:bg-blue-50 transition-colors no-underline whitespace-nowrap"
-                      : "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3.5 text-xs sm:text-[13px] font-bold text-white hover:bg-white/25 transition-colors no-underline whitespace-nowrap"
+                      ? "col-span-2 sm:col-span-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-white px-4 text-xs sm:text-[13px] font-bold text-[#123892] shadow-md hover:bg-blue-50 transition-colors no-underline whitespace-nowrap"
+                      : "inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3 sm:px-3.5 text-xs sm:text-[13px] font-bold text-white hover:bg-white/25 transition-colors no-underline whitespace-nowrap"
                   }
                 >
-                  {act.primary && <FiPlus className="h-4 w-4" />}
+                  {act.primary && <FiPlus className="h-4 w-4 shrink-0" />}
                   {act.label}
                 </Link>
               ))}
             </div>
           </div>
-          <div className="hidden sm:block w-[220px] lg:w-[250px] shrink-0">
+          <div className="hidden lg:block w-[220px] xl:w-[250px] shrink-0">
             <div className="overflow-hidden rounded-2xl border border-white/25 bg-white/10 p-1.5 backdrop-blur-md shadow-xl">
               <img
                 src={
@@ -369,7 +369,7 @@ export default function DashboardPage() {
                 <FiAlertCircle className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-600 truncate">Tertunda / Retur</div>
+                <div className="text-xs font-semibold text-slate-600 truncate">Kendala dan Retur</div>
                 <div className="text-2xl font-extrabold text-slate-900 leading-tight">{stats.tertunda}</div>
               </div>
             </div>
@@ -661,10 +661,17 @@ export default function DashboardPage() {
               <FiMap className="h-4 w-4 text-blue-600" />
               Peta Sebaran Pengiriman Jawa Timur
             </div>
-            <span className="text-[11px] font-bold text-slate-400">Live Network</span>
+            <span className="text-[11px] font-bold text-blue-600 truncate max-w-[160px]">
+              {user?.station || "Live Network"}
+            </span>
           </div>
 
-          <EastJavaMap mode="network" heightClass="h-[240px] xl:h-[275px]" />
+          <EastJavaMap
+            mode="network"
+            activeStation={user?.station || user?.city_name || ""}
+            activeLabel={user?.station || ""}
+            heightClass="h-[240px] xl:h-[275px]"
+          />
 
           <div className="grid grid-cols-3 gap-3 border-t border-slate-100 pt-3">
             <div className="flex items-center gap-2">
@@ -673,7 +680,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <div className="text-base font-extrabold text-slate-900 leading-none">38</div>
-                <div className="text-[10.5px] font-semibold text-slate-500">Kab/Kota Jatim</div>
+                <div className="text-[10.5px] font-semibold text-slate-500">Kab. dan Kota</div>
               </div>
             </div>
             <div className="flex items-center gap-2">

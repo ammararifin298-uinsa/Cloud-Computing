@@ -63,17 +63,17 @@ export default function BackupPage() {
           <span className="font-bold text-slate-800">Cadangan Data</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 shadow-xs">
               <FiDatabase className="h-6 w-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
                   Cadangan Data
                 </h1>
-                <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-extrabold text-amber-700">
+                <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-extrabold text-amber-700 shrink-0">
                   Khusus Superadmin
                 </span>
               </div>
@@ -87,7 +87,7 @@ export default function BackupPage() {
             type="button"
             onClick={loadBackups}
             disabled={loading}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
+            className="inline-flex min-h-[40px] w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
           >
             <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
             <span>Muat Ulang</span>
@@ -103,8 +103,8 @@ export default function BackupPage() {
 
       {/* 4 KPI STAT CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white to-blue-50/40 p-4 shadow-xs flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+        <div className="rounded-2xl border border-blue-200/80 bg-[#eef5ff] p-4 shadow-xs flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
             <FiCalendar className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -116,8 +116,8 @@ export default function BackupPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/40 p-4 shadow-xs flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+        <div className="rounded-2xl border border-amber-200/80 bg-[#fffbeb] p-4 shadow-xs flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
             <FiLayers className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -129,8 +129,8 @@ export default function BackupPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50/40 p-4 shadow-xs flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+        <div className="rounded-2xl border border-emerald-200/80 bg-[#ecfdf5] p-4 shadow-xs flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
             <FiServer className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -144,8 +144,8 @@ export default function BackupPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-white to-indigo-50/40 p-4 shadow-xs flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+        <div className="rounded-2xl border border-indigo-200/80 bg-[#eef2ff] p-4 shadow-xs flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
             <FiFileText className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -233,10 +233,10 @@ export default function BackupPage() {
                 <ellipse cx="42" cy="14" rx="34" ry="11" fill="#60a5fa" />
                 <path d="M8 32 A34 9 0 0 0 76 32" fill="none" stroke="#93c5fd" strokeWidth="1.8" />
                 <path d="M8 47 A34 9 0 0 0 76 47" fill="none" stroke="#93c5fd" strokeWidth="1.8" />
-                <text x="42" y="92" textAnchor="middle" fill="#0f172a" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="92" textAnchor="middle" className="backup-svg-title fill-slate-900" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
                   Primary DB
                 </text>
-                <text x="42" y="106" textAnchor="middle" fill="#64748b" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="106" textAnchor="middle" className="backup-svg-sub fill-slate-500" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
                   (PostgreSQL)
                 </text>
               </g>
@@ -258,10 +258,10 @@ export default function BackupPage() {
                 <ellipse cx="42" cy="14" rx="34" ry="11" fill="#3b82f6" />
                 <path d="M8 32 A34 9 0 0 0 76 32" fill="none" stroke="#93c5fd" strokeWidth="1.8" />
                 <path d="M8 47 A34 9 0 0 0 76 47" fill="none" stroke="#93c5fd" strokeWidth="1.8" />
-                <text x="42" y="92" textAnchor="middle" fill="#0f172a" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="92" textAnchor="middle" className="backup-svg-title fill-slate-900" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
                   Read Replica
                 </text>
-                <text x="42" y="106" textAnchor="middle" fill="#64748b" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="106" textAnchor="middle" className="backup-svg-sub fill-slate-500" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
                   (Standby)
                 </text>
               </g>
@@ -283,10 +283,10 @@ export default function BackupPage() {
                   fill="#2563eb"
                 />
                 <rect x="28" y="34" width="28" height="22" rx="4" fill="#ffffff" opacity="0.9" />
-                <text x="42" y="90" textAnchor="middle" fill="#0f172a" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="90" textAnchor="middle" className="backup-svg-title fill-slate-900" fontSize="11.5" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">
                   Penyimpanan
                 </text>
-                <text x="42" y="104" textAnchor="middle" fill="#64748b" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
+                <text x="42" y="104" textAnchor="middle" className="backup-svg-sub fill-slate-500" fontSize="9.5" fontWeight="600" fontFamily="Plus Jakarta Sans, sans-serif">
                   Berkas .dump
                 </text>
               </g>
@@ -308,7 +308,7 @@ export default function BackupPage() {
             </div>
             <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
               <div className="text-[11px] font-semibold text-slate-500">Direktori</div>
-              <div className="font-mono font-bold text-blue-700 mt-0.5 break-all">
+              <div className="font-mono font-bold text-blue-700 mt-1 break-words leading-relaxed">
                 {data?.storage || "/backups"}
               </div>
             </div>
@@ -334,7 +334,49 @@ export default function BackupPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card List (< md) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading && !data ? (
+            <div className="py-10 text-center text-xs text-slate-500">Memuat daftar berkas cadangan...</div>
+          ) : files.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-500">
+              Belum ada berkas cadangan yang tercatat.
+            </div>
+          ) : (
+            files.map((f) => (
+              <div key={`m-${f.name}`} className="p-4 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0 font-mono font-bold text-slate-900">
+                    <FiFileText className="h-4 w-4 text-blue-600 shrink-0" />
+                    <span className="truncate">{f.name}</span>
+                  </div>
+                  <span
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+                      f.sha256
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                        : "bg-amber-50 border-amber-200 text-amber-700"
+                    }`}
+                  >
+                    <FiCheckCircle className="h-3 w-3" />
+                    <span>{f.sha256 ? "Terverifikasi" : "Tersimpan"}</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="font-bold text-slate-700">{formatFileSize(f.size_bytes)}</span>
+                  <span>{formatDateTime(f.created_at)}</span>
+                </div>
+                {f.sha256 && (
+                  <div className="rounded-lg bg-slate-50 border border-slate-200/70 px-2.5 py-1.5 font-mono text-[10.5px] text-slate-600 truncate">
+                    SHA-256: {f.sha256.slice(0, 24)}...
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">

@@ -16,10 +16,13 @@ import {
   FiTruck,
   FiUser,
   FiUsers,
+  FiX,
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext.jsx";
 import { ROLE_LABEL, apiFetch, hasRole } from "../lib/api.js";
 import { Navbar } from "@/components/shared/Navbar";
+import { SystemStatusBadge } from "@/components/shared/SystemStatusBadge";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Sheet } from "@/components/ui/sheet";
 import Toast from "./Toast.jsx";
 
@@ -27,6 +30,20 @@ export function PublicLayout() {
   const { degradedMessage, setDegradedMessage } = useAuth();
   const location = useLocation();
   const isFullBleedAuth = location.pathname === "/login";
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== "undefined" ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
 
   if (isFullBleedAuth) {
     return (
@@ -42,6 +59,11 @@ export function PublicLayout() {
       <Navbar />
 
       <main className="pub-content">
+        {isOffline && (
+          <div className="degraded-banner" role="alert">
+            <span>Koneksi internet terputus. Periksa jaringan Anda untuk memuat data terbaru.</span>
+          </div>
+        )}
         {degradedMessage && (
           <div className="degraded-banner" role="alert">
             <span>{degradedMessage}</span>
@@ -97,7 +119,7 @@ export function PublicLayout() {
           <div>
             <div className="text-xs font-extrabold uppercase tracking-wider text-white mb-3">Area Layanan</div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Melayani 38 Kabupaten dan Kota serta 32 titik gerai dan hub distribusi di seluruh Provinsi Jawa Timur.
+              Melayani 38 Kabupaten dan Kota serta 54 titik gerai dan hub distribusi di seluruh Provinsi Jawa Timur.
             </p>
           </div>
         </div>
@@ -148,38 +170,49 @@ const NAV_GROUPS = [
   },
 ];
 
-function SidebarContent({ user, onNavigate, onLogoutClick }) {
+function SidebarContent({ user, onNavigate, onLogoutClick, onClose }) {
   return (
     <div className="flex h-full flex-col bg-gradient-to-b from-[#0f2354] via-[#0b1b42] to-[#081330] text-slate-200 select-none">
       {/* Brand Header */}
-      <Link
-        to="/"
-        onClick={onNavigate}
-        className="flex items-center gap-3 px-5 py-5 border-b border-white/10 no-underline text-white"
-      >
-        <img src="/logo.svg" alt="LacakIn" className="h-9 w-9 shrink-0 rounded-lg" />
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[17px] font-extrabold tracking-tight leading-none">
-            <span>LacakIn</span>
-            <span className="rounded bg-blue-500/25 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">v2</span>
+      <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-white/10">
+        <Link
+          to="/"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 min-w-0 no-underline text-white"
+        >
+          <img src="/logo.svg" alt="LacakIn" className="h-8 w-8 shrink-0 rounded-lg" />
+          <div className="min-w-0">
+            <div className="text-[16px] font-extrabold tracking-tight leading-none">
+              LacakIn
+            </div>
+            <div className="mt-1 text-[10.5px] text-slate-400 font-medium truncate">
+              Logistics dan Tracking System
+            </div>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400 font-medium truncate">
-            Logistics dan Tracking System
-          </div>
-        </div>
-      </Link>
+        </Link>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup menu"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+          >
+            <FiX className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       {/* Grouped Navigation */}
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-3.5 py-4 space-y-5" aria-label="Navigasi utama">
+      <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-3 space-y-3.5" aria-label="Navigasi utama">
         {NAV_GROUPS.map((group) => {
           const visible = group.items.filter((item) => hasRole(user, item.roles));
           if (visible.length === 0) return null;
           return (
             <div key={group.label}>
-              <div className="px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400/90">
+              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400/90">
                 {group.label}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {visible.map((item) => {
                   const ItemIcon = item.icon;
                   return (
@@ -189,14 +222,14 @@ function SidebarContent({ user, onNavigate, onLogoutClick }) {
                       end={item.end}
                       onClick={onNavigate}
                       className={({ isActive }) =>
-                        `flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 text-[13.5px] font-semibold transition-all no-underline ${
+                        `flex min-h-[38px] items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold transition-all no-underline ${
                           isActive
                             ? "bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white shadow-md shadow-blue-900/40"
                             : "text-slate-300 hover:bg-white/8 hover:text-white"
                         }`
                       }
                     >
-                      <ItemIcon className="h-[17px] w-[17px] shrink-0" />
+                      <ItemIcon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </NavLink>
                   );
@@ -208,11 +241,11 @@ function SidebarContent({ user, onNavigate, onLogoutClick }) {
       </nav>
 
       {/* Bottom Mini Fleet Card + Logout */}
-      <div className="p-3.5 border-t border-white/10 space-y-2.5">
-        <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3 flex items-center justify-between gap-2">
+      <div className="p-3 border-t border-white/10">
+        <div className="rounded-xl bg-white/[0.06] border border-white/10 p-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-xs font-bold text-white truncate">{user?.full_name}</div>
-            <div className="text-[11px] text-sky-300/90 truncate">
+            <div className="text-[10.5px] text-sky-300/90 truncate">
               {ROLE_LABEL[user?.role] || user?.role} · {user?.employee_code}
             </div>
           </div>
@@ -221,7 +254,7 @@ function SidebarContent({ user, onNavigate, onLogoutClick }) {
             onClick={onLogoutClick}
             title="Keluar"
             aria-label="Keluar dari akun"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-200 hover:bg-red-500/80 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-slate-200 hover:bg-red-500/80 hover:text-white transition-colors cursor-pointer"
           >
             <FiLogOut className="h-4 w-4" />
           </button>
@@ -388,12 +421,14 @@ export function AppLayout() {
         onOpenChange={setDrawerOpen}
         side="left"
         title="Menu LacakIn"
-        className="p-0"
+        hideHeader
+        className="p-0 border-r-white/10 bg-[#081330]"
       >
-        <div className="-m-5 h-full">
+        <div className="h-full">
           <SidebarContent
             user={user}
             onNavigate={() => setDrawerOpen(false)}
+            onClose={() => setDrawerOpen(false)}
             onLogoutClick={() => {
               setDrawerOpen(false);
               setConfirmLogout(true);
@@ -417,31 +452,41 @@ export function AppLayout() {
                 <FiMenu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <div className="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">
-                  Selamat Datang, {user?.full_name}
+                <div className="text-sm sm:text-base lg:text-xl font-extrabold tracking-tight text-slate-900 truncate">
+                  <span className="hidden lg:inline">Selamat Datang, </span>
+                  {user?.full_name}
                 </div>
-                <div className="hidden sm:block text-xs text-slate-500 truncate">
+                <div className="hidden lg:block text-xs text-slate-500 truncate">
                   Pantau dan kelola seluruh aktivitas pengiriman LacakIn dari satu dashboard.
+                </div>
+                <div className="hidden sm:block lg:hidden text-[11px] font-medium text-slate-500 truncate">
+                  Dashboard Operasional LacakIn
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {/* Global Search Input (Ctrl K) */}
-              <form onSubmit={handleQuickSearch} className="hidden md:flex items-center relative w-[290px] xl:w-[340px]">
-                <FiSearch className="absolute left-3.5 h-4 w-4 text-slate-400 pointer-events-none" />
+              <form
+                onSubmit={handleQuickSearch}
+                className="hidden md:flex items-center gap-2 h-10 w-[290px] xl:w-[340px] rounded-xl border border-slate-200 bg-slate-50/80 px-3 transition-all focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20"
+              >
+                <FiSearch className="h-4 w-4 shrink-0 text-slate-400 pointer-events-none" />
                 <input
                   ref={searchRef}
                   type="text"
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
-                  placeholder="Cari resi, lokasi, atau pengiriman..."
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-14 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  placeholder="Cari resi atau lokasi..."
+                  className="flex-1 min-w-0 !h-auto !min-h-0 !border-0 !bg-transparent !p-0 !shadow-none !ring-0 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
                 />
-                <kbd className="pointer-events-none absolute right-2.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-400">
+                <kbd className="pointer-events-none shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-400">
                   Ctrl K
                 </kbd>
               </form>
+
+              <SystemStatusBadge variant="light" />
+              <ThemeToggle variant="light" />
 
               <div className="relative" ref={notifRef}>
                 <button

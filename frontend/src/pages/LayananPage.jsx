@@ -44,8 +44,8 @@ const SERVICE_DETAIL = {
   SDY: {
     tag: "Hari yang Sama",
     tagline: "Hari ini sampai",
-    desc: "Kirim hari ini, sampai di hari yang sama untuk area perkotaan dan zona terdekat yang terjangkau.",
-    perks: ["Pengiriman Dalam Kota", "Pelacakan Langsung", "Cepat dan Aman"],
+    desc: "Kirim hari ini, sampai di hari yang sama untuk pengiriman dalam kota maupun antar kota di 38 kabupaten dan kota Jawa Timur.",
+    perks: ["Dalam dan Antar Kota Jatim", "Pelacakan Langsung", "Cepat dan Aman"],
     icon: FiSend,
     image: "/images/service-sameday.webp",
     iconCls: "bg-violet-100 text-violet-700",
@@ -70,7 +70,7 @@ const FAQS = [
   },
   {
     q: "Area mana saja yang dijangkau oleh LacakIn?",
-    a: "LacakIn melayani 38 kabupaten dan kota di Provinsi Jawa Timur melalui 32 titik gerai dan hub distribusi.",
+    a: "LacakIn melayani 38 kabupaten dan kota di Provinsi Jawa Timur melalui 54 titik gerai dan hub distribusi.",
   },
   {
     q: "Apakah ada asuransi untuk paket?",

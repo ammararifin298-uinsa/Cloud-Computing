@@ -192,10 +192,10 @@ export function ResiBarcode({
   if (!code) return null;
 
   return (
-    <div className="inline-flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-3 shadow-xs">
+    <div className="flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs">
       <svg ref={svgRef} className="max-w-full h-auto" aria-label={`Barcode resi ${code}`} />
       {showPrint && (
-        <Button type="button" variant="outline" size="sm" onClick={handlePrint} className="w-full min-h-[38px]">
+        <Button type="button" variant="outline" size="sm" onClick={handlePrint} className="w-full min-h-[40px]">
           <FiPrinter className="h-4 w-4" />
           Cetak Resi Lengkap
         </Button>

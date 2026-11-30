@@ -362,6 +362,21 @@ export default function PegawaiPage() {
     }
   };
 
+  const handleEmployeeDocDelete = async (empId, docType) => {
+    setUploadingDoc(docType);
+    try {
+      await apiFetch(`/api/users/${empId}/docs/${encodeURIComponent(docType)}`, {
+        method: "DELETE",
+      });
+      showToast(`Dokumen ${docType.toUpperCase()} berhasil dihapus`, "info");
+      load();
+    } catch (err) {
+      showToast(err.message || "Gagal menghapus dokumen pegawai", "error");
+    } finally {
+      setUploadingDoc("");
+    }
+  };
+
   // Internal staff only (kurir is managed separately in Manajemen Kurir)
   const staffUsers = useMemo(() => users.filter((u) => u.role !== "kurir"), [users]);
 
@@ -436,20 +451,20 @@ export default function PegawaiPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 lg:flex items-center gap-2 w-full lg:w-auto shrink-0">
             <Link
               to="/pengajuan-kurir"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs sm:text-sm font-bold text-slate-700 shadow-xs no-underline"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-slate-700 shadow-xs no-underline whitespace-nowrap"
             >
-              <FiUserCheck className="h-4 w-4 text-blue-600" />
+              <FiUserCheck className="h-4 w-4 text-blue-600 shrink-0" />
               <span>Kelola Kurir</span>
             </Link>
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs sm:text-sm font-extrabold text-white shadow-sm shadow-blue-600/20 cursor-pointer"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-3.5 sm:px-4 text-xs sm:text-sm font-extrabold text-white shadow-sm shadow-blue-600/20 cursor-pointer whitespace-nowrap"
             >
-              <FiPlus className="h-4 w-4" />
+              <FiPlus className="h-4 w-4 shrink-0" />
               <span>Tambah Pegawai</span>
             </button>
           </div>
@@ -490,7 +505,7 @@ export default function PegawaiPage() {
             iconCls: "bg-emerald-100 text-emerald-600",
           },
           {
-            label: "Nonaktif / Tertahan",
+            label: "Akun Nonaktif",
             value: stats.pending,
             sub: "Belum diaktifkan",
             icon: FiSlash,
@@ -520,7 +535,7 @@ export default function PegawaiPage() {
       </div>
 
       {/* STATUS TABS */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-3 lg:flex items-center gap-2 w-full lg:w-auto">
         {[
           { id: "all", label: `Semua (${stats.total})`, icon: FiUsers },
           { id: "active", label: `Aktif (${stats.active})`, icon: FiCheckCircle },
@@ -533,13 +548,13 @@ export default function PegawaiPage() {
               key={tab.id}
               type="button"
               onClick={() => setStatusTab(tab.id)}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 active
                   ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{tab.label}</span>
             </button>
           );
@@ -551,8 +566,8 @@ export default function PegawaiPage() {
         {/* LEFT TABLE */}
         <div className="xl:col-span-8 rounded-3xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
           {/* Toolbar */}
-          <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[220px]">
+          <div className="p-4 border-b border-slate-100 grid grid-cols-1 sm:flex items-center gap-2.5">
+            <div className="relative sm:flex-1 sm:min-w-[220px]">
               <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
               <input
                 type="text"
@@ -566,7 +581,7 @@ export default function PegawaiPage() {
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="h-10 w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
             >
               <option value="">Jabatan: Semua Staf Internal</option>
               {Object.entries(ROLE_LABEL)
@@ -579,7 +594,105 @@ export default function PegawaiPage() {
             </select>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Card List (< md) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="py-10 text-center text-xs text-slate-500">Memuat daftar pegawai...</div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500">
+                Tidak ada data pegawai yang cocok dengan filter.
+              </div>
+            ) : (
+              filteredUsers.map((u) => {
+                const locked = isLocked(u);
+                const isSelected = selectedUser?.id === u.id;
+                return (
+                  <div
+                    key={`m-${u.id}`}
+                    onClick={() => setSelectedId(u.id)}
+                    className={`p-4 space-y-3 text-xs cursor-pointer transition-colors ${
+                      isSelected ? "bg-blue-50/75" : !u.is_active ? "bg-amber-50/35" : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-sm text-slate-900 truncate">{u.full_name}</div>
+                        <div className="font-mono text-[11px] font-bold text-blue-600 mt-0.5">
+                          {u.employee_code}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                          u.is_active
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                            : "bg-amber-50 border-amber-200 text-amber-700"
+                        }`}
+                      >
+                        {u.is_active ? "Aktif" : "Menunggu"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 items-center" onClick={(e) => e.stopPropagation()}>
+                      <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2">
+                        <div className="text-[10px] font-semibold text-slate-400">Gerai</div>
+                        <div className="font-bold text-slate-700 truncate mt-0.5">{u.station || "-"}</div>
+                      </div>
+                      <div>
+                        {locked ? (
+                          <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2">
+                            <div className="text-[10px] font-semibold text-slate-400">Jabatan</div>
+                            <div className="font-bold text-slate-700 truncate mt-0.5">
+                              {ROLE_LABEL[u.role] || u.role}
+                            </div>
+                          </div>
+                        ) : (
+                          <select
+                            value={u.role}
+                            onChange={(e) => patch(u.id, { role: e.target.value })}
+                            className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
+                          >
+                            {editableRoles.map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_LABEL[r]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    </div>
+
+                    {!locked && (
+                      <div className="grid grid-cols-2 gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => openHrModal(u)}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-extrabold text-blue-700 hover:bg-blue-100 cursor-pointer"
+                        >
+                          <FiEdit2 className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStatusConfirmUser(u)}
+                          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                            u.is_active
+                              ? "border border-slate-200 bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
+                              : "bg-blue-600 text-white hover:bg-blue-700 shadow-xs"
+                          }`}
+                        >
+                          <FiPower className="h-3.5 w-3.5" />
+                          <span>{u.is_active ? "Nonaktifkan" : "Aktifkan"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
@@ -671,7 +784,7 @@ export default function PegawaiPage() {
                               <button
                                 type="button"
                                 onClick={() => setStatusConfirmUser(u)}
-                                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                                className={`inline-flex min-h-[32px] min-w-[106px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-extrabold transition-colors cursor-pointer ${
                                   u.is_active
                                     ? "border border-slate-200 bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
                                     : "bg-blue-600 text-white hover:bg-blue-700 shadow-xs"
@@ -776,7 +889,7 @@ export default function PegawaiPage() {
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">Gerai / Hub</span>
+                    <span className="text-slate-500">Gerai atau Hub</span>
                     <span className="font-bold text-slate-900">{selectedUser.station || "-"}</span>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -786,7 +899,7 @@ export default function PegawaiPage() {
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">Tempat / Tgl Lahir</span>
+                    <span className="text-slate-500">Tempat dan Tgl Lahir</span>
                     <span className="font-semibold text-slate-800 text-right">
                       {selectedUser.birth_place || "-"}
                       {selectedUser.birth_date ? `, ${formatDateIndo(selectedUser.birth_date)}` : ""}
@@ -867,25 +980,42 @@ export default function PegawaiPage() {
                     { key: "ijazah", label: "Scan Ijazah", url: selectedUser.doc_ijazah_url },
                     { key: "skck", label: "Scan SKCK", url: selectedUser.doc_skck_url },
                     { key: "contract", label: "Kontrak Kerja", url: selectedUser.doc_contract_url },
-                  ].map((doc) => (
+                    { key: "bank_book", label: "Foto Buku Tabungan", url: selectedUser.doc_bank_book_url },
+                  ].map((doc, idx, arr) => {
+                    const isLoneLast = arr.length % 2 === 1 && idx === arr.length - 1;
+                    return (
                     <div
                       key={doc.key}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5"
+                      className={`rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1.5 ${
+                        isLoneLast ? "col-span-2" : ""
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-center justify-between gap-1.5">
                         <span className="font-extrabold text-slate-800 truncate">{doc.label}</span>
                         {!isLocked(selectedUser) && (
-                          <label className="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer shrink-0">
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleEmployeeDocUpload(selectedUser.id, doc.key, e.target.files?.[0])
-                              }
-                            />
-                            {uploadingDoc === doc.key ? "..." : doc.url ? "Ganti" : "Unggah"}
-                          </label>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <label className="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer">
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleEmployeeDocUpload(selectedUser.id, doc.key, e.target.files?.[0])
+                                }
+                              />
+                              {uploadingDoc === doc.key ? "..." : doc.url ? "Ganti" : "Unggah"}
+                            </label>
+                            {doc.url && (
+                              <button
+                                type="button"
+                                onClick={() => handleEmployeeDocDelete(selectedUser.id, doc.key)}
+                                disabled={uploadingDoc === doc.key}
+                                className="text-[10.5px] font-bold text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
+                              >
+                                Hapus
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                       {doc.url ? (
@@ -894,15 +1024,24 @@ export default function PegawaiPage() {
                           onClick={() => setPreviewDoc({ name: doc.label, url: doc.url })}
                           className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white cursor-pointer"
                         >
-                          <img src={doc.url} alt={doc.label} className="aspect-[3/2] w-full object-cover" />
+                          <img
+                            src={doc.url}
+                            alt={doc.label}
+                            className={`w-full object-cover ${isLoneLast ? "aspect-[3/1]" : "aspect-[3/2]"}`}
+                          />
                         </button>
                       ) : (
-                        <div className="flex aspect-[3/2] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-[10.5px] text-slate-400">
+                        <div
+                          className={`flex items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-[10.5px] text-slate-400 ${
+                            isLoneLast ? "aspect-[3/1]" : "aspect-[3/2]"
+                          }`}
+                        >
                           Belum diunggah
                         </div>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -1031,7 +1170,7 @@ export default function PegawaiPage() {
             <div className="flex items-start gap-2">
               <FiInfo className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
               <span>
-                <strong>Supervisor / Operator / Kurir:</strong> akses sesuai peran dan area operasional gerai yang ditetapkan.
+                <strong>Supervisor, Operator, dan Kurir:</strong> akses sesuai peran dan area operasional gerai yang ditetapkan.
               </span>
             </div>
           </div>
@@ -1217,7 +1356,7 @@ export default function PegawaiPage() {
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Tempat / Tgl Lahir</label>
+                <label className="block font-bold text-slate-700 mb-1">Tempat dan Tgl Lahir</label>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     value={newForm.birth_place}
@@ -1419,7 +1558,7 @@ export default function PegawaiPage() {
                 >
                   <option value="PKWTT">PKWTT (Karyawan Tetap)</option>
                   <option value="PKWT">PKWT (Kontrak)</option>
-                  <option value="MAGANG">Internship / Magang</option>
+                  <option value="MAGANG">Internship atau Magang</option>
                 </select>
               </div>
               <div>
@@ -1505,7 +1644,7 @@ export default function PegawaiPage() {
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">BPJS Kesehatan / Ketenagakerjaan</label>
+                <label className="block font-bold text-slate-700 mb-1">BPJS Kesehatan dan Ketenagakerjaan</label>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     value={hrForm.bpjs_kes || ""}
@@ -1558,18 +1697,21 @@ export default function PegawaiPage() {
             {selectedUser && (
               <div className="pt-2 border-t border-slate-100 space-y-2">
                 <div className="text-xs font-extrabold text-slate-700">
-                  Dokumen Legal Pegawai (Unggah / Ganti)
+                  Dokumen Legal Pegawai
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                   {[
                     { key: "ktp", label: "Foto e-KTP", url: selectedUser.doc_ktp_url },
                     { key: "ijazah", label: "Scan Ijazah", url: selectedUser.doc_ijazah_url },
                     { key: "skck", label: "Scan SKCK", url: selectedUser.doc_skck_url },
                     { key: "contract", label: "Kontrak Kerja", url: selectedUser.doc_contract_url },
-                  ].map((d) => (
+                    { key: "bank_book", label: "Foto Buku Tabungan", url: selectedUser.doc_bank_book_url },
+                  ].map((d, idx, arr) => (
                     <div
                       key={`edit-doc-${d.key}`}
                       className={`flex flex-col items-center justify-between gap-1.5 rounded-xl border p-2 text-center ${
+                        arr.length % 2 === 1 && idx === arr.length - 1 ? "col-span-2" : ""
+                      } ${
                         d.url ? "border-emerald-300 bg-emerald-50/40" : "border-dashed border-slate-300 bg-slate-50/50"
                       }`}
                     >
@@ -1587,13 +1729,23 @@ export default function PegawaiPage() {
                           {uploadingDoc === d.key ? "..." : d.url ? "Ganti" : "Unggah"}
                         </label>
                         {d.url && (
-                          <button
-                            type="button"
-                            onClick={() => setPreviewDoc({ name: d.label, url: d.url })}
-                            className="font-bold text-emerald-700 hover:underline cursor-pointer"
-                          >
-                            Lihat
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewDoc({ name: d.label, url: d.url })}
+                              className="font-bold text-emerald-700 hover:underline cursor-pointer"
+                            >
+                              Lihat
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleEmployeeDocDelete(selectedUser.id, d.key)}
+                              disabled={uploadingDoc === d.key}
+                              className="font-bold text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
+                            >
+                              Hapus
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>

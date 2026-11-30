@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { FiGrid, FiHelpCircle, FiHome, FiLayers, FiLogIn, FiMenu, FiSearch, FiSliders, FiUserPlus } from "react-icons/fi";
 import { Sheet } from "@/components/ui/sheet";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { useAuth } from "@/context/AuthContext.jsx";
 
 export function Navbar() {
@@ -31,7 +32,6 @@ export function Navbar() {
           <div>
             <div className="flex items-center gap-1.5 text-[17px] font-extrabold tracking-tight leading-none">
               <span>LacakIn</span>
-              <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">v2</span>
             </div>
             <div className="text-[10.5px] text-blue-200/80 font-medium mt-0.5 hidden xl:block whitespace-nowrap">
               Logistics dan Tracking System
@@ -69,6 +69,7 @@ export function Navbar() {
 
         {/* Right Desktop CTA */}
         <div className="hidden lg:flex items-center gap-2 shrink-0">
+          <ThemeToggle variant="dark" />
           {isAuthenticated ? (
             <NavLink
               to="/"
@@ -97,15 +98,18 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Trigger (44x44px) */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Buka menu navigasi"
-          className="inline-flex lg:hidden h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
-        >
-          <FiMenu className="h-5 w-5" />
-        </button>
+        {/* Mobile Actions (Theme + Menu Trigger) */}
+        <div className="flex lg:hidden items-center gap-2">
+          <ThemeToggle variant="dark" />
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Buka menu navigasi"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+          >
+            <FiMenu className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       {/* Mobile Sheet Drawer */}

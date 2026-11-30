@@ -4,17 +4,19 @@ const INSECURE_DEFAULTS = new Set([
   "",
   "change-me",
   "lacakin-prod-jwt-secret-2026-change-me",
+  "lacakin-enterprise-jwt-secret-key-2026-secure",
   "logistikpro-dev-secret-change-in-prod",
 ]);
+const WEAK_SECRET_PATTERN = /(lacakin|logistik|dr_pass|change-me|secret-key|ganti_me)/i;
 
 function loadConfig() {
   const appEnv = (process.env.APP_ENV || "dev").trim().toLowerCase();
   let jwtSecret = (process.env.JWT_SECRET || "").trim();
 
   if (appEnv !== "dev") {
-    if (INSECURE_DEFAULTS.has(jwtSecret) || jwtSecret.length < 32) {
+    if (INSECURE_DEFAULTS.has(jwtSecret) || WEAK_SECRET_PATTERN.test(jwtSecret) || jwtSecret.length < 32) {
       throw new Error(
-        "JWT_SECRET wajib diisi minimal 32 karakter dan tidak boleh default pada APP_ENV != dev"
+        "JWT_SECRET wajib diisi minimal 32 karakter acak dan tidak boleh default pada APP_ENV != dev"
       );
     }
   } else if (!jwtSecret) {

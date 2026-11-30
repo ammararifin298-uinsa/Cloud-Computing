@@ -111,10 +111,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-gradient-to-br from-[#1b5be0] via-[#dbeafe] to-[#0c2d7a] flex flex-col justify-between">
+    <div className="login-page-shell relative min-h-dvh w-full overflow-hidden bg-gradient-to-br from-[#1b5be0] via-[#dbeafe] to-[#0c2d7a] flex flex-col justify-between">
       {/* Decorative Sweeping Background Waves */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="login-radial-overlay pointer-events-none absolute inset-0"
         style={{
           background:
             "radial-gradient(circle at 32% 28%, rgba(255,255,255,0.92) 0%, rgba(219,234,254,0.85) 38%, rgba(37,99,235,0.45) 78%, rgba(10,27,78,0.9) 100%)",
@@ -350,22 +350,22 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Login Form (autofill disabled so inputs stay empty by default) */}
-            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5">
-              {/* Email / Username */}
+            {/* Login Form (standard browser password manager autofill enabled) */}
+            <form onSubmit={handleSubmit} autoComplete="on" className="space-y-3.5">
+              {/* Username atau Kode Pegawai */}
               <div className="relative flex items-center">
                 <div className="pointer-events-none absolute left-3.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                   <FiMail className="h-4 w-4" />
                 </div>
                 <input
                   id="login-ident"
-                  name="lacakin_ident"
+                  name="username"
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Username, Kode Pegawai, atau NIK"
                   required
-                  autoComplete="off"
+                  autoComplete="username"
                   className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-14 pr-4 text-base sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
@@ -377,13 +377,13 @@ export default function LoginPage() {
                 </div>
                 <input
                   id="login-pass"
-                  name="lacakin_secret"
+                  name="password"
                   type={showPass ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Kata sandi"
                   required
-                  autoComplete="new-password"
+                  autoComplete="current-password"
                   className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-14 pr-12 text-base sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
                 <button

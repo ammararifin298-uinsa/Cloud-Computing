@@ -1,1 +1,2 @@
-"logistik" "logistik_dr_pass"
+# Credentials are injected at runtime via Docker environment variables.
+# Do NOT store plaintext database passwords in Git.

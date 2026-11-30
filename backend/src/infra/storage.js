@@ -67,6 +67,10 @@ export class MinIOStorageBackend {
     );
   }
 
+  async putObject({ objectKey, buffer, contentType }) {
+    return this.put(objectKey, buffer, contentType);
+  }
+
   async listObjects(excludePrefix = "avatar_") {
     await this.ensureReady();
     const res = await this.client.send(new ListObjectsV2Command({ Bucket: this.bucket }));
@@ -108,7 +112,13 @@ export class LocalStorageBackend {
 
   async put(key, buffer) {
     await this.ensureReady();
-    await fs.writeFile(path.join(this.dir, key), buffer);
+    const targetPath = path.join(this.dir, key);
+    await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    await fs.writeFile(targetPath, buffer);
+  }
+
+  async putObject({ objectKey, buffer, contentType }) {
+    return this.put(objectKey, buffer, contentType);
   }
 
   async listObjects(excludePrefix = "avatar_") {
