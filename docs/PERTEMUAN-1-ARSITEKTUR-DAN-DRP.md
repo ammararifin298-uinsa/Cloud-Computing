@@ -14,7 +14,7 @@
 | Ammar Arifin | 09040624081 | Lead Architect, Backend FastAPI, dan Koordinator DRP |
 | Azzam Wildan Shidqii Al-afghani | 09040623054 | Database Architect (Primary/Standby) dan Backup Lead |
 | Hassan Abdirahman Saman | 09060624104 | Frontend UI/UX LacakIn dan Integrasi API |
-| Moch. Rafli | 0902062038 | Containerization, Nginx Load Balancer, dan Network Security |
+| Moch. Rafli | 09020624038 | Containerization, Nginx Load Balancer, dan Network Security |
 | Muhammad Yusuf Multazam | 09020624053 | Quality Assurance, Load Testing, dan Dokumentasi Laporan |
 
 ---
