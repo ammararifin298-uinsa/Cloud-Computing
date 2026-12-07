@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>503 Mode Pemulihan — LacakIn</title>
+  <title>HTTP 503 Unavailable — LacakIn</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
       background: #f8fafc;
-      display: flex; align-items: center; justify-content: center; padding: 20px; color: #0f172a;
+      display: flex; align-items: center; justify-content: center; padding: 24px 16px; color: #0f172a;
+      -webkit-font-smoothing: antialiased;
     }
     .card {
       width: 100%; max-width: 520px; background: #ffffff;
       border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
     .bar { height: 4px; background: linear-gradient(90deg, #2563eb, #1e40af); }
     .head {
@@ -23,49 +24,52 @@
       padding: 16px 24px; border-bottom: 1px solid #f1f5f9;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 32px; height: 32px; border-radius: 8px;
-      background: linear-gradient(135deg, #2563eb, #1e40af);
-      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 15px;
-    }
-    .brand-name { font-size: 14px; font-weight: 800; color: #0b1f52; line-height: 1.15; }
-    .brand-sub { font-size: 11px; font-weight: 500; color: #64748b; }
+    .brand-svg { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; display: block; }
+    .brand-name { font-size: 14px; font-weight: 800; color: #0b1f52; line-height: 1.2; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; font-weight: 500; color: #64748b; line-height: 1.2; }
     .pill {
-      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: -0.01em;
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; white-space: nowrap;
     }
-    .body { padding: 24px; }
-    .row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+    .body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; align-items: flex-start; gap: 16px; }
     .icon-box {
       width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
       display: flex; align-items: center; justify-content: center;
     }
-    h1 { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px; line-height: 1.3; }
-    p { font-size: 13px; color: #475569; line-height: 1.6; }
+    h1 { font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 6px; line-height: 1.3; letter-spacing: -0.015em; }
+    p { font-size: 13px; font-weight: 500; color: #475569; line-height: 1.6; }
     .meta {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-      margin-bottom: 20px; font-size: 12px;
+      background: rgba(248, 250, 252, 0.85); border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 12px; font-size: 12px; overflow: hidden;
     }
     .meta-item {
-      display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px;
     }
-    .meta-item + .meta-item { border-top: 1px solid #e2e8f0; }
-    .meta-k { color: #64748b; font-weight: 600; }
-    .meta-v { color: #0f172a; font-weight: 700; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .meta-item + .meta-item { border-top: 1px solid rgba(226, 232, 240, 0.75); }
+    .meta-k { color: #64748b; font-weight: 600; flex-shrink: 0; }
+    .meta-v { color: #334155; font-weight: 600; text-align: right; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 2px; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
-      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
-      text-decoration: none; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px;
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      text-decoration: none; border: none; cursor: pointer; transition: background-color 0.15s ease;
     }
-    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-primary { background: #1d4ed8; color: #ffffff; }
     .btn-primary:hover { background: #1e40af; }
     .btn-secondary { background: #ffffff; color: #334155; border: 1px solid #e2e8f0; }
     .btn-secondary:hover { background: #f8fafc; }
     .foot {
-      padding: 12px 24px; border-top: 1px solid #f1f5f9; background: #f8fafc;
-      display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; font-weight: 500;
+      padding: 12px 24px; border-top: 1px solid #f1f5f9; background: rgba(248, 250, 252, 0.6);
+      display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: #94a3b8; font-weight: 500;
+    }
+    @media (max-width: 480px) {
+      .actions { grid-template-columns: 1fr; }
+      .head { padding: 14px 18px; }
+      .body { padding: 18px; }
+      .foot { padding: 12px 18px; flex-direction: column; text-align: center; gap: 4px; }
     }
   </style>
 </head>
@@ -74,7 +78,27 @@
     <div class="bar"></div>
     <div class="head">
       <div class="brand">
-        <div class="brand-icon">L</div>
+        <svg class="brand-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" aria-label="Logo LacakIn">
+          <defs>
+            <linearGradient id="bgG" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#041e42"/><stop offset="55%" stop-color="#073d86"/><stop offset="100%" stop-color="#0b72d9"/>
+            </linearGradient>
+            <linearGradient id="swG" x1="16" y1="84" x2="90" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#bae6fd"/><stop offset="55%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+            <mask id="pH"><rect width="120" height="120" fill="#fff"/><circle cx="83" cy="30" r="4.6" fill="#000"/></mask>
+            <mask id="bC"><rect width="120" height="120" fill="#fff"/><path d="M 23 68 C 11 76 14 93 38 89.5 C 57 86.5 76 70 91 45 C 79 65 56 80 35 81.5 C 21.5 82.5 19.5 74.5 23 68 Z" stroke="#000" stroke-width="4.5" fill="#000"/></mask>
+          </defs>
+          <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#bgG)"/>
+          <g mask="url(#bC)">
+            <path d="M 27 45 L 51 33 L 61 38 L 37 50 Z" fill="#fff"/>
+            <path d="M 43 53 L 67 41 L 76 45.5 L 52 57.5 Z" fill="#fff"/>
+            <path d="M 25 49 L 47 60 L 47 73.5 C 39 76.5 31 76.5 25 73 Z" fill="#fff"/>
+            <path d="M 52 60 L 87 43 L 87 74 C 87 76.5 85.5 78.5 83.2 79.7 L 54.5 93.8 C 53 94.5 52 93.6 52 92 Z" fill="#fff"/>
+          </g>
+          <path d="M 23 68 C 11 76 14 93 38 89.5 C 57 86.5 76 70 91 45 C 79 65 56 80 35 81.5 C 21.5 82.5 19.5 74.5 23 68 Z" fill="url(#swG)"/>
+          <path d="M 83 18 C 76.4 18 71 23.4 71 30 C 71 38.2 83 49.5 83 49.5 C 83 49.5 95 38.2 95 30 C 95 23.4 89.6 18 83 18 Z" fill="#fff" mask="url(#pH)"/>
+        </svg>
         <div>
           <div class="brand-name">LacakIn</div>
           <div class="brand-sub">Logistics dan Tracking System</div>
@@ -82,10 +106,11 @@
       </div>
       <span class="pill">HTTP 503 Unavailable</span>
     </div>
+
     <div class="body">
       <div class="row">
         <div class="icon-box" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
             <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
             <line x1="6" y1="6" x2="6.01" y2="6"></line>
@@ -97,16 +122,25 @@
           <p>Layanan LacakIn sedang dialihkan otomatis ke node cadangan. Seluruh data pengiriman tetap aman dengan replikasi sinkron (RPO = 0).</p>
         </div>
       </div>
+
       <div class="meta">
         <div class="meta-item"><span class="meta-k">Status Gateway</span><span class="meta-v">Failover Otomatis Aktif</span></div>
         <div class="meta-item"><span class="meta-k">Muat Ulang Otomatis</span><span class="meta-v"><span id="cd">5</span> detik</span></div>
       </div>
+
       <div class="actions">
-        <button class="btn btn-primary" onclick="location.reload()">Muat Ulang Sekarang</button>
-        <a class="btn btn-secondary" href="/beranda">Ke Beranda</a>
+        <button class="btn btn-primary" onclick="location.reload()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          Muat Ulang Sekarang
+        </button>
+        <a class="btn btn-secondary" href="/beranda">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          Ke Beranda
+        </a>
       </div>
     </div>
-    <div class="foot"><span>LacakIn High Availability Gateway</span><span>PastiIn Sampainya, TenangIn Hatinya.</span></div>
+
+    <div class="foot"><span>LacakIn Logistics</span><span>PastiIn Sampainya, TenangIn Hatinya.</span></div>
   </div>
   <script>
     var s = 5;
