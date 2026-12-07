@@ -3,82 +3,110 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Akses Diblokir (403) — LacakIn</title>
+  <title>403 Akses Ditolak — LacakIn</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.92) 0%, rgba(219,234,254,0.88) 38%, rgba(37,99,235,0.5) 78%, rgba(10,27,78,0.94) 100%), linear-gradient(135deg, #1b5be0, #0c2d7a);
+      background: #f8fafc;
       display: flex; align-items: center; justify-content: center; padding: 20px; color: #0f172a;
     }
     .card {
-      width: 100%; max-width: 480px; background: rgba(255,255,255,0.96);
-      border: 1px solid rgba(255,255,255,0.95); border-radius: 24px;
-      padding: 32px 28px; text-align: center;
-      box-shadow: 0 24px 60px rgba(7, 25, 70, 0.24);
+      width: 100%; max-width: 520px; background: #ffffff;
+      border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
-    .brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .bar { height: 4px; background: linear-gradient(90deg, #e11d48, #be123c); }
+    .head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 24px; border-bottom: 1px solid #f1f5f9;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 40px; height: 40px; border-radius: 12px;
+      width: 32px; height: 32px; border-radius: 8px;
       background: linear-gradient(135deg, #2563eb, #1e40af);
-      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 18px;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 15px;
     }
-    .brand-name { font-size: 20px; font-weight: 800; color: #0b1f52; text-align: left; line-height: 1.1; }
-    .brand-sub { font-size: 11px; font-weight: 600; color: #64748b; text-align: left; }
-    .shield {
-      width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px;
-      background: #ffe4e6; color: #be123c; display: flex; align-items: center; justify-content: center;
+    .brand-name { font-size: 14px; font-weight: 800; color: #0b1f52; line-height: 1.15; }
+    .brand-sub { font-size: 11px; font-weight: 500; color: #64748b; }
+    .pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; white-space: nowrap;
     }
-    .badge {
-      display: inline-block; padding: 4px 12px; border-radius: 999px;
-      background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;
+    .body { padding: 24px; }
+    .row { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+    .icon-box {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+      background: #fff1f2; border: 1px solid #fecdd3; color: #be123c;
+      display: flex; align-items: center; justify-content: center;
     }
-    h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
-    p { font-size: 13.5px; color: #475569; line-height: 1.6; margin-bottom: 18px; }
-    .note {
+    h1 { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px; line-height: 1.3; }
+    p { font-size: 13px; color: #475569; line-height: 1.6; }
+    .meta {
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-      padding: 10px 14px; font-size: 12px; color: #475569; margin-bottom: 22px;
+      margin-bottom: 20px; font-size: 12px;
     }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .meta-item {
+      display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px;
+    }
+    .meta-item + .meta-item { border-top: 1px solid #e2e8f0; }
+    .meta-k { color: #64748b; font-weight: 600; }
+    .meta-v { color: #0f172a; font-weight: 700; font-family: ui-monospace, monospace; font-size: 11.5px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 800;
-      text-decoration: none; transition: transform 0.12s ease;
+      display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
+      padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      text-decoration: none;
     }
-    .btn:hover { transform: translateY(-1px); }
-    .btn-primary { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28); }
-    .btn-secondary { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .foot { margin-top: 22px; padding-top: 14px; border-top: 1px solid #f1f5f9; font-size: 11px; font-weight: 600; color: #94a3b8; }
+    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-secondary { background: #ffffff; color: #334155; border: 1px solid #e2e8f0; }
+    .btn-secondary:hover { background: #f8fafc; }
+    .foot {
+      padding: 12px 24px; border-top: 1px solid #f1f5f9; background: #f8fafc;
+      display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; font-weight: 500;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="brand">
-      <div class="brand-icon">L</div>
-      <div>
-        <div class="brand-name">LacakIn</div>
-        <div class="brand-sub">Logistics dan Tracking System</div>
+    <div class="bar"></div>
+    <div class="head">
+      <div class="brand">
+        <div class="brand-icon">L</div>
+        <div>
+          <div class="brand-name">LacakIn</div>
+          <div class="brand-sub">Logistics dan Tracking System</div>
+        </div>
+      </div>
+      <span class="pill">HTTP 403 Forbidden</span>
+    </div>
+    <div class="body">
+      <div class="row">
+        <div class="icon-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Akses Diblokir oleh Proteksi WAF</h1>
+          <p>Permintaan Anda dihentikan secara otomatis karena mengakses direktori terbatas atau mengandung pola permintaan yang tidak diizinkan.</p>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="meta-item"><span class="meta-k">Kebijakan Keamanan</span><span class="meta-v">Edge WAF dan Honeypot</span></div>
+        <div class="meta-item"><span class="meta-k">Alamat Diminta</span><span class="meta-v" id="req-path">/</span></div>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="/beranda">Ke Beranda</a>
+        <a class="btn btn-secondary" href="/login">Masuk Akun Pegawai</a>
       </div>
     </div>
-    <div class="shield" aria-hidden="true">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-        <line x1="9" y1="9" x2="15" y2="15"></line>
-        <line x1="15" y1="9" x2="9" y2="15"></line>
-      </svg>
-    </div>
-    <div class="badge">Proteksi WAF dan Honeypot &middot; 403</div>
-    <h1>Akses Diblokir oleh Sistem Keamanan</h1>
-    <p>Permintaan Anda dihentikan otomatis oleh Edge WAF LacakIn karena mengakses direktori terlarang atau mengandung pola permintaan yang tidak diizinkan.</p>
-    <div class="note">Aktivitas ini tercatat pada log keamanan LacakIn. Silakan kembali menggunakan halaman resmi aplikasi.</div>
-    <div class="actions">
-      <a class="btn btn-primary" href="/beranda">Kembali ke Beranda</a>
-      <a class="btn btn-secondary" href="/login">Halaman Login</a>
-    </div>
-    <div class="foot">LacakIn Edge Security &middot; PastiIn Sampainya, TenangIn Hatinya.</div>
+    <div class="foot"><span>LacakIn Security Gateway</span><span>PastiIn Sampainya, TenangIn Hatinya.</span></div>
   </div>
+  <script>document.getElementById("req-path").textContent = location.pathname;</script>
 </body>
 </html>

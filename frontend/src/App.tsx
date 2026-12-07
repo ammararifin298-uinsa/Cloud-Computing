@@ -25,6 +25,7 @@ import ProfilPage from "./pages/ProfilPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import TarifPage from "./pages/TarifPage.jsx";
 import ErrorStatusPage from "./pages/ErrorStatusPage.tsx";
+import ErrorBoundary from "./components/ErrorBoundary.tsx";
 
 function Guard({ roles, children }: { roles?: string[]; children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth();
@@ -44,8 +45,9 @@ const STAFF = ["superadmin", "admin", "operator"];
 export default function App() {
   const { isAuthenticated } = useAuth();
   return (
-    <MotionConfig reducedMotion="user">
-      <Routes>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <Routes>
         <Route element={<Shell />}>
           <Route path="/beranda" element={<BerandaPage />} />
           <Route path="/lacak" element={<LacakPage />} />
@@ -143,7 +145,8 @@ export default function App() {
           <Route path="*" element={<ErrorStatusPage code={404} reason="not_found" />} />
         </Route>
       </Routes>
-      <Toaster />
-    </MotionConfig>
+        <Toaster />
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }
