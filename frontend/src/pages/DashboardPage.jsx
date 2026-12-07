@@ -644,44 +644,44 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Desktop & Tablet Table (md+) — resi & badge tidak pecah baris */}
+          {/* Desktop & Tablet Table (md+) — kompak agar 5 kolom muat tanpa kepotong */}
           <div className="hidden md:block table-wrap overflow-x-auto">
-            <table className="data-table">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr>
-                  <th className="whitespace-nowrap">No. Resi</th>
-                  <th>Lokasi Terkini</th>
-                  <th className="whitespace-nowrap">Layanan</th>
-                  <th className="whitespace-nowrap">Status</th>
-                  <th className="whitespace-nowrap">Waktu Update</th>
+                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <th className="py-3 pl-4 pr-2 whitespace-nowrap">No. Resi</th>
+                  <th className="py-3 px-2">Lokasi Terkini</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Layanan</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Status</th>
+                  <th className="py-3 pl-2 pr-4 whitespace-nowrap text-right">Waktu Update</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100 text-xs">
                 {shipments.slice(0, 6).map((s) => (
-                  <tr key={s.code}>
-                    <td className="whitespace-nowrap">
+                  <tr key={s.code} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 pl-4 pr-2 whitespace-nowrap">
                       <Link
                         to={`/lacak?code=${encodeURIComponent(s.code)}`}
-                        className="inline-block rounded-lg bg-blue-50 px-2.5 py-1 mono text-xs font-bold text-blue-700 hover:bg-blue-100 no-underline whitespace-nowrap"
+                        className="inline-block rounded-lg bg-blue-50 px-2 py-1 mono text-[11px] font-bold text-blue-700 hover:bg-blue-100 no-underline whitespace-nowrap"
                       >
                         {s.code}
                       </Link>
                     </td>
-                    <td className="font-semibold text-slate-700 max-w-[200px] truncate" title={s.current_location}>
+                    <td className="py-3 px-2 font-semibold text-slate-700 max-w-[145px] xl:max-w-[165px] truncate" title={s.current_location}>
                       {s.current_location}
                     </td>
-                    <td className="whitespace-nowrap">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                    <td className="py-3 px-2 whitespace-nowrap">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
                         {s.service_code || "REG"}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap"><StatusBadge status={s.current_status} /></td>
-                    <td className="text-xs text-slate-500 whitespace-nowrap">{formatDateTime(s.updated_at)}</td>
+                    <td className="py-3 px-2 whitespace-nowrap"><StatusBadge status={s.current_status} /></td>
+                    <td className="py-3 pl-2 pr-4 text-[11px] text-slate-500 whitespace-nowrap text-right">{formatDateTime(s.updated_at)}</td>
                   </tr>
                 ))}
                 {shipments.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: "center", color: "var(--muted)" }}>
+                    <td colSpan={5} className="py-10 text-center text-xs text-slate-400">
                       Belum ada data pengiriman.
                     </td>
                   </tr>
