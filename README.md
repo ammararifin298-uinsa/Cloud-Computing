@@ -102,7 +102,7 @@ Buka **`http://localhost:8000/arsitektur`** untuk melihat **Desain Bersebelahan 
    $env:SERVER_1_IP="192.168.1.10"   # Ganti dengan IP LAN/Wi-Fi Laptop 1
    docker compose -f docker-compose.yml -f docker-compose.laptop-b.yml up -d
    ```
-3. **Uji Cabut / Matikan Laptop 1:** Dalam ≤ 10 detik, `lacakin-watchdog-failover` di Laptop 2 otomatis mem-promote `db-primary`, `db-shard-1`, `db-shard-2` (`pg_promote`) dan `redis` (`REPLICAOF NO ONE`) dengan **0 baris data hilang** dan **tanpa perlu login ulang**.
+3. **Uji Cabut / Matikan Laptop 1:** Dalam ≤ 10 detik, `lacakin-srv2-08-watchdog-failover-1` di Laptop 2 otomatis mem-promote `db-primary`, `db-shard-1`, `db-shard-2` (`pg_promote`) dan `redis` (`REPLICAOF NO ONE`) dengan **0 baris data hilang** dan **tanpa perlu login ulang**.
 
 ### C. Menghubungkan Backup Otomatis ke Google Drive (`rclone`)
 ```powershell
@@ -119,11 +119,11 @@ npm --prefix backend test
 1..4 | ForEach-Object { curl.exe -s -I "http://localhost:8000/images/hero-delivery-van.webp" | Select-String "X-Origin-Storage|X-CDN-Edge|X-Cache-Status" }
 
 # 3. Bukti Sharding Database Otomatis (Shard 1 vs Shard 2)
-docker exec lacakin-db-shard-1 psql -U logistik -d logistik_shard -c "SELECT 'shard-1' AS node, count(*) AS shipments FROM shipments_shard_data;"
-docker exec lacakin-db-shard-2 psql -U logistik -d logistik_shard -c "SELECT 'shard-2' AS node, count(*) AS shipments FROM shipments_shard_data;"
+docker exec lacakin-srv1-07-db-shard-1 psql -U logistik -d logistik_shard -c "SELECT 'shard-1' AS node, count(*) AS shipments FROM shipments_shard_data;"
+docker exec lacakin-srv1-07-db-shard-2 psql -U logistik -d logistik_shard -c "SELECT 'shard-2' AS node, count(*) AS shipments FROM shipments_shard_data;"
 
 # 4. Bukti Replikasi Sinkron RPO = 0 (sync_state = quorum/sync, sent_lsn == flush_lsn)
-docker exec lacakin-db-primary psql -U logistik -d logistik -c "SELECT application_name, state, sync_state, sent_lsn, flush_lsn FROM pg_stat_replication;"
+docker exec lacakin-srv1-07-db-primary-1 psql -U logistik -d logistik -c "SELECT application_name, state, sync_state, sent_lsn, flush_lsn FROM pg_stat_replication;"
 
 # 5. Bukti WAF & Honeypot
 curl.exe -i "http://localhost:8000/api/reference?q=1+union+select+1"

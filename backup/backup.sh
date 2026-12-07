@@ -71,6 +71,7 @@ while true; do
                     if rclone --config "$RCLONE_CFG" copy "$FINAL_FILE" "$RCLONE_REMOTE" && rclone --config "$RCLONE_CFG" copy "$SHA_FILE" "$RCLONE_REMOTE"; then
                         for SHARD_IDX in 1 2 3 4 5; do
                             [ -f "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" ] && rclone --config "$RCLONE_CFG" copy "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" "$RCLONE_REMOTE" || true
+                            [ -f "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump.sha256" ] && rclone --config "$RCLONE_CFG" copy "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump.sha256" "$RCLONE_REMOTE" || true
                         done
                         echo "[backup] Cloud Sync OK: $FINAL_FILE (+ shards) -> $RCLONE_REMOTE"
                         rclone --config "$RCLONE_CFG" delete --min-age 30d "$RCLONE_REMOTE" >/dev/null 2>&1 || true

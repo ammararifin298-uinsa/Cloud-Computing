@@ -13,7 +13,6 @@
     "jsx": "react-jsx",
     "allowJs": true,
     "strict": false,
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }

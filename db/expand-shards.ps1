@@ -11,6 +11,16 @@ $ErrorActionPreference = 'Stop'
 $rootDir = Resolve-Path (Join-Path $PSScriptRoot '..')
 Push-Location $rootDir
 
+$pgUser = if ($env:POSTGRES_USER) { $env:POSTGRES_USER } else { "logistik" }
+$pgPass = if ($env:POSTGRES_PASSWORD) { $env:POSTGRES_PASSWORD } else { "logistik_dr_pass" }
+$envFile = Join-Path $rootDir '.env'
+if (Test-Path $envFile) {
+  foreach ($line in Get-Content $envFile) {
+    if ($line -match '^\s*POSTGRES_USER=(.+)$') { $pgUser = $Matches[1].Trim() }
+    if ($line -match '^\s*POSTGRES_PASSWORD=(.+)$') { $pgPass = $Matches[1].Trim() }
+  }
+}
+
 try {
   if ($TargetShards -gt 2) {
     $extraSvcs = 3..$TargetShards | ForEach-Object { "db-shard-$_" }
@@ -30,7 +40,7 @@ BEGIN
   END IF;
 END `$`$;
 GRANT USAGE ON FOREIGN SERVER shard_node_$i TO PUBLIC;
-CREATE USER MAPPING IF NOT EXISTS FOR PUBLIC SERVER shard_node_$i OPTIONS (user 'logistik', password 'logistik_dr_pass');
+CREATE USER MAPPING IF NOT EXISTS FOR PUBLIC SERVER shard_node_$i OPTIONS (user '$pgUser', password '$pgPass');
 "@
   }
 

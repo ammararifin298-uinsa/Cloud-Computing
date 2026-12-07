@@ -1,4 +1,4 @@
-# ==========================================================
+﻿# ==========================================================
 # SKRIP KONTROL PROYEK LACAKIN (KELOMPOK 6 - CLOUD COMPUTING)
 # ==========================================================
 
@@ -31,8 +31,8 @@ switch ($pilihan) {
     "2" {
         $n = Read-Host "Masukkan jumlah db-replica (contoh: 3, 19 untuk 20 DB total, 29 untuk 30 DB total)"
         if (-not $n) { $n = 3 }
-        Write-Host "`nMenskalakan db-replica menjadi $n container..." -ForegroundColor Yellow
-        docker compose up -d --no-recreate --scale "db-replica=$n" db-replica
+        Write-Host "`nMenskalakan 07-db-replica menjadi $n container..." -ForegroundColor Yellow
+        docker compose up -d --no-recreate --scale "07-db-replica=$n" 07-db-replica
         docker compose ps
     }
     "3" {
@@ -63,8 +63,9 @@ switch ($pilihan) {
     }
     "9" {
         Write-Host "`nMembersihkan data uji dummy dari database..." -ForegroundColor Yellow
-        docker exec lacakin-db-primary psql -U logistik -d logistik -c "DELETE FROM tracking_events WHERE shipment_code LIKE 'LOAD-%'; DELETE FROM shipments WHERE code LIKE 'LOAD-%';"
-        docker compose up -d --no-recreate --scale tracking-service=1 tracking-service
+        $srvId = if ($env:SERVER_ID) { $env:SERVER_ID } else { "srv1" }
+        docker exec "lacakin-${srvId}-07-db-primary-1" psql -U logistik -d logistik -c "DELETE FROM tracking_events WHERE shipment_code LIKE 'LOAD-%'; DELETE FROM shipments WHERE code LIKE 'LOAD-%';"
+        docker compose up -d --no-recreate --scale 04-tracking=2 04-tracking
         Write-Host "Data uji berhasil dibersihkan!" -ForegroundColor Green
     }
     "10" {

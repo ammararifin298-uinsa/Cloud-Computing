@@ -11,16 +11,18 @@ param(
 Set-Location (Join-Path $PSScriptRoot '..')
 New-Item -ItemType Directory -Force loadtest/results | Out-Null
 
-$net = docker inspect lacakin-lb-1 --format "{{range `$k, `$v := .NetworkSettings.Networks}}{{println `$k}}{{end}}" 2>$null |
+$srvId = if ($env:SERVER_ID) { $env:SERVER_ID } else { "srv1" }
+$lbContainer = "lacakin-${srvId}-02-waf-lb-1"
+$net = docker inspect $lbContainer --format "{{range `$k, `$v := .NetworkSettings.Networks}}{{println `$k}}{{end}}" 2>$null |
   Where-Object { $_ -match 'frontend_net' } |
   Select-Object -First 1
-if (-not $net) { $net = 'logistik-dr_frontend_net' }
+if (-not $net) { $net = "lacakin-${srvId}_frontend_net" }
 $net = $net.Trim()
 
 Write-Host "Network: $net | Test: $Name | Script: $Script | Hold: $Hold | Live Dashboard: http://localhost:5665"
 docker run --rm -i --network $net -p 5665:5665 `
   -v "${PWD}/loadtest:/work" -w /work `
-  -e BASE_URL=http://lacakin-lb-1 -e HOLD=$Hold -e RAMP=$Ramp `
+  -e BASE_URL=http://lb-1 -e HOLD=$Hold -e RAMP=$Ramp `
   -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_HOST=0.0.0.0 -e K6_WEB_DASHBOARD_EXPORT="results/$Name-report.html" `
   grafana/k6:latest run `
   --out "csv=results/$Name-raw.csv" `
