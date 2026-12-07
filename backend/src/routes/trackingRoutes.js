@@ -116,9 +116,10 @@ export function createTrackingRouter() {
 
               const cntRes = await client.query(
                 `SELECT
-                   (SELECT count(*)::int FROM ${partName}) AS shipments,
-                   (SELECT count(*)::int FROM ${evPartName}) AS events,
-                   (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM ${partName} ORDER BY created_at DESC LIMIT 4) t) AS samples`
+                   (SELECT count(*)::int FROM sharded_shipments WHERE tableoid::regclass::text = $1) AS shipments,
+                   (SELECT count(*)::int FROM sharded_tracking_events WHERE tableoid::regclass::text = $2) AS events,
+                   (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments WHERE tableoid::regclass::text = $1 ORDER BY created_at DESC LIMIT 4) t) AS samples`,
+                [partName, evPartName]
               );
               const s = cntRes.rows[0];
               totalShardedShipments += s.shipments;
