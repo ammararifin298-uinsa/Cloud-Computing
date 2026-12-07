@@ -1,0 +1,85 @@
+# =============================================================================
+# LacakIn v2.6 - Dynamic Horizontal Shard Expansion (Shard 3, 4, 5)
+# Dinyalakan dinamis sesuai beban tulis melalui .\db\expand-shards.ps1 -TargetShards 3..5
+# =============================================================================
+
+services:
+  db-shard-3:
+    image: postgres:16-alpine
+    container_name: lacakin-db-shard-3
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: logistik_shard
+    volumes:
+      - pgdata_shard_3:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+    networks:
+      - backend_net
+    cpus: 0.40
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-shard-4:
+    image: postgres:16-alpine
+    container_name: lacakin-db-shard-4
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: logistik_shard
+    volumes:
+      - pgdata_shard_4:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+    networks:
+      - backend_net
+    cpus: 0.40
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-shard-5:
+    image: postgres:16-alpine
+    container_name: lacakin-db-shard-5
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: logistik_shard
+    volumes:
+      - pgdata_shard_5:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+    networks:
+      - backend_net
+    cpus: 0.40
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata_shard_3:
+  pgdata_shard_4:
+  pgdata_shard_5:

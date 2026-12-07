@@ -72,6 +72,38 @@ services:
       - frontend_net
       - backend_net
 
+  minio-mirror:
+    image: minio/mc:latest
+    container_name: lacakin-minio-mirror
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SERVER_1_IP: ${SERVER_1_IP}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-lacakin_minio}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-lacakin_minio_secret_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-lacakin-media}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set s1 http://$${SERVER_1_IP}:9000 $${MINIO_ACCESS_KEY} $${MINIO_SECRET_KEY} && mc alias set s2 http://minio:9000 $${MINIO_ACCESS_KEY} $${MINIO_SECRET_KEY}; do
+          echo "[minio-mirror] Menunggu MinIO Server 1 ($${SERVER_1_IP}:9000) & Server 2..."
+          sleep 3
+        done
+        mc mb --ignore-existing s2/$${MINIO_BUCKET}
+        mc anonymous set download s2/$${MINIO_BUCKET}
+        echo "[minio-mirror] Sinkronisasi real-time aktif: s1/$${MINIO_BUCKET} -> s2/$${MINIO_BUCKET}"
+        exec mc mirror --watch --overwrite s1/$${MINIO_BUCKET} s2/$${MINIO_BUCKET}
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks:
+      - frontend_net
+      - backend_net
+    cpus: 0.20
+    mem_limit: 64m
+
   watchdog-failover:
     image: postgres:16-alpine
     container_name: lacakin-watchdog-failover
