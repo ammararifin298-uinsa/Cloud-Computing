@@ -480,9 +480,39 @@ services:
       timeout: 3s
       retries: 3
 
+  gateway-vip:
+    image: nginx:1.27-alpine
+    container_name: lacakin-gateway-vip
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    volumes:
+      - ./nginx/gateway-vip.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8000:80"
+      - "8080:80"
+    depends_on:
+      lb-1:
+        condition: service_healthy
+      lb-2:
+        condition: service_healthy
+    networks:
+      - frontend_net
+    cpus: 0.25
+    mem_limit: 64m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 2s
+      retries: 3
+
   lb-1:
     image: nginx:1.27-alpine
     container_name: lacakin-lb-1
+    hostname: lacakin-lb-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -491,8 +521,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "8000:80"
-      - "8080:80"
+      - "8001:80"
     depends_on:
       tracking-service:
         condition: service_healthy
@@ -519,6 +548,7 @@ services:
   lb-2:
     image: nginx:1.27-alpine
     container_name: lacakin-lb-2
+    hostname: lacakin-lb-2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -527,7 +557,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "8001:80"
+      - "8002:80"
     depends_on:
       tracking-service:
         condition: service_healthy
