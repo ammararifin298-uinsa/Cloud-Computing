@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { FiGrid, FiHelpCircle, FiHome, FiLayers, FiLogIn, FiMenu, FiSearch, FiSliders, FiUserPlus } from "react-icons/fi";
 import { Sheet } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
@@ -7,7 +7,9 @@ import { useAuth } from "@/context/AuthContext.jsx";
 
 export function Navbar() {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isHomeRoot = !isAuthenticated && location.pathname === "/";
 
   const desktopLinkCls = ({ isActive }: { isActive: boolean }) =>
     `inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full px-3 text-[13px] font-semibold transition-all no-underline ${
@@ -41,7 +43,7 @@ export function Navbar() {
 
         {/* Center Desktop Links */}
         <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi desktop">
-          <NavLink to="/beranda" className={desktopLinkCls}>
+          <NavLink to="/beranda" className={({ isActive }) => desktopLinkCls({ isActive: isActive || isHomeRoot })}>
             <FiHome className="h-4 w-4" />
             Beranda
           </NavLink>
@@ -115,7 +117,7 @@ export function Navbar() {
       {/* Mobile Sheet Drawer */}
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="right" title="Navigasi LacakIn">
         <nav className="flex flex-col gap-2" aria-label="Navigasi mobile">
-          <NavLink to="/beranda" className={mobileLinkCls} onClick={() => setDrawerOpen(false)}>
+          <NavLink to="/beranda" className={({ isActive }) => mobileLinkCls({ isActive: isActive || isHomeRoot })} onClick={() => setDrawerOpen(false)}>
             <FiHome className="h-4 w-4" />
             Beranda
           </NavLink>
