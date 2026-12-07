@@ -292,72 +292,93 @@ export default function LacakPage() {
 
       {/* VERIFICATION GATE (4 DIGIT TERAKHIR HP PENGIRIM ATAU PENERIMA) */}
       {pendingVerify && !result && (
-        <section className="rounded-3xl border border-blue-200/90 bg-white p-6 sm:p-8 shadow-sm max-w-2xl mx-auto">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700 border border-blue-100">
-                <FiShield className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                  Verifikasi Keamanan Pelacakan
+        <section className="w-full rounded-3xl border border-blue-200/90 bg-white p-5 sm:p-7 shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            {/* Kiri: Ringkasan Resi & Perlindungan Privasi */}
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700 border border-blue-100">
+                    <FiShield className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+                      Verifikasi Keamanan Pelacakan
+                    </div>
+                    <div className="font-mono text-base sm:text-lg font-extrabold text-slate-900">
+                      {pendingVerify.code}
+                    </div>
+                  </div>
                 </div>
-                <div className="font-mono text-base font-extrabold text-slate-900">
-                  {pendingVerify.code}
+                <StatusBadge status={pendingVerify.current_status} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+                  <div className="text-[11px] font-semibold text-slate-500">Rute Pengiriman</div>
+                  <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-slate-900">
+                    {pendingVerify.origin_city || "-"} → {pendingVerify.dest_city || "-"}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+                  <div className="text-[11px] font-semibold text-slate-500">Jenis Layanan</div>
+                  <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-slate-900">
+                    {pendingVerify.service_code || "REG"}
+                  </div>
                 </div>
               </div>
-            </div>
-            <StatusBadge status={pendingVerify.current_status} />
-          </div>
 
-          <div className="mt-4 space-y-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-              <span>
-                Rute: <strong className="text-slate-900">{pendingVerify.origin_city || "-"} → {pendingVerify.dest_city || "-"}</strong>
-              </span>
-              <span>
-                Layanan: <strong className="text-slate-900">{pendingVerify.service_code || "REG"}</strong>
-              </span>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Sesuai kebijakan perlindungan data pribadi (UU PDP), riwayat perjalanan lengkap dan foto bukti pengiriman hanya dapat dibuka setelah verifikasi 4 digit terakhir nomor HP pengirim atau penerima.
+              </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {pendingVerify.verification_hint ||
-                "Untuk melindungi privasi pengiriman, masukkan 4 digit terakhir nomor HP pengirim atau penerima agar detail perjalanan dan foto bukti dapat ditampilkan."}
-            </p>
-
-            {verifyError && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700"
-              >
-                {verifyError}
+            {/* Kanan: Panel Input 4 Digit Verifikasi */}
+            <div className="lg:col-span-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5 space-y-4">
+              <div className="space-y-1">
+                <div className="text-sm font-extrabold text-slate-900">
+                  Masukkan 4 Digit Terakhir Nomor HP
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {pendingVerify.verification_hint ||
+                    "Masukkan 4 digit terakhir nomor HP pengirim atau penerima untuk membuka detail pelacakan dan foto bukti."}
+                </p>
               </div>
-            )}
 
-            <form onSubmit={handleVerifySubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                autoFocus
-                value={phoneLast4}
-                onChange={(e) => {
-                  setVerifyError("");
-                  setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4));
-                }}
-                placeholder="••••"
-                aria-label="4 digit terakhir nomor HP"
-                className="h-12 w-full sm:w-44 rounded-xl border border-slate-300 bg-slate-50 px-4 text-center font-mono text-lg font-extrabold tracking-[0.4em] text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-              <button
-                type="submit"
-                disabled={loading || phoneLast4.length < 4}
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1d5bd6] to-[#0b68d9] px-5 text-sm font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <FiShield className="h-4 w-4" />
-                {loading ? "Memverifikasi..." : "Verifikasi dan Lihat Detail"}
-              </button>
-            </form>
+              {verifyError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700"
+                >
+                  {verifyError}
+                </div>
+              )}
+
+              <form onSubmit={handleVerifySubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  autoFocus
+                  value={phoneLast4}
+                  onChange={(e) => {
+                    setVerifyError("");
+                    setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4));
+                  }}
+                  placeholder="••••"
+                  aria-label="4 digit terakhir nomor HP"
+                  className="h-12 w-full sm:w-40 rounded-xl border border-slate-300 bg-white px-4 text-center font-mono text-lg font-extrabold tracking-[0.4em] text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || phoneLast4.length < 4}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1d5bd6] to-[#0b68d9] px-5 text-sm font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <FiShield className="h-4 w-4 shrink-0" />
+                  <span>{loading ? "Memverifikasi..." : "Verifikasi dan Lihat Detail"}</span>
+                </button>
+              </form>
+            </div>
           </div>
         </section>
       )}
