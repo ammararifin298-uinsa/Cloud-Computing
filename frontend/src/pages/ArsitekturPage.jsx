@@ -362,18 +362,18 @@ export default function ArsitekturPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold">
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
+          <div className="grid grid-cols-3 sm:inline-flex flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold">
             {[
-              { id: "split", label: "Sebelahan (Desain + Live)" },
-              { id: "blueprint", label: "Blueprint 2-Server Penuh" },
-              { id: "live", label: "Fokus Uji 5 Pilar" },
+              { id: "split", label: "Sebelahan" },
+              { id: "blueprint", label: "Blueprint" },
+              { id: "live", label: "Uji 5 Pilar" },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setViewMode(tab.id)}
-                className={`rounded-lg px-3 py-1.5 transition-all cursor-pointer ${
+                className={`min-h-[34px] rounded-lg px-3 py-1.5 whitespace-nowrap text-center transition-all cursor-pointer ${
                   viewMode === tab.id
                     ? "bg-blue-600 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -388,10 +388,11 @@ export default function ArsitekturPage() {
             type="button"
             onClick={fetchCluster}
             disabled={loading}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 cursor-pointer"
+            aria-label="Segarkan data klaster"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 text-xs font-bold text-slate-700 whitespace-nowrap cursor-pointer shadow-2xs"
           >
             <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
-            <span>Segarkan</span>
+            <span className="hidden sm:inline">Segarkan</span>
           </button>
         </div>
       </div>
