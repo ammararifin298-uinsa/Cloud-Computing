@@ -397,7 +397,7 @@ export function AppLayout() {
   const doLogout = () => {
     setConfirmLogout(false);
     logout();
-    navigate("/lacak");
+    navigate("/beranda", { replace: true });
   };
 
   const initials = (user?.full_name || "U")
