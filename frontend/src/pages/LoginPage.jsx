@@ -516,38 +516,49 @@ export default function LoginPage() {
                 };
                 const st = styleMap[errorState.kind] || styleMap.auth;
                 const StatusIcon = st.Icon;
+                const showDetail =
+                  errorState.message &&
+                  errorState.message.toLowerCase().replace(/\.$/, "") !==
+                    errorState.title.toLowerCase().replace(/\.$/, "");
+                const hasPrimaryAction =
+                  errorState.kind === "network" ||
+                  errorState.kind === "server" ||
+                  errorState.kind === "ratelimit" ||
+                  errorState.kind === "auth";
                 return (
                   <div
                     role="alert"
-                    className={`rounded-2xl border p-3.5 shadow-xs space-y-2.5 ${st.wrap}`}
+                    className={`rounded-2xl border p-4 shadow-xs flex flex-col items-center text-center gap-2.5 ${st.wrap}`}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${st.iconBg}`}>
-                        <StatusIcon className="h-4.5 w-4.5" />
+                    <div className="flex items-center justify-center gap-2">
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${st.iconBg}`}>
+                        <StatusIcon className="h-4 w-4" />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${st.badge}`}>
-                            {errorState.badge}
-                          </span>
-                        </div>
-                        <div className={`mt-1 text-xs font-extrabold ${st.title}`}>
-                          {errorState.title}
-                        </div>
-                        <p className={`mt-0.5 text-[11.5px] font-medium leading-relaxed ${st.text}`}>
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${st.badge}`}>
+                        {errorState.badge}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 max-w-xs">
+                      <div className={`text-xs font-extrabold ${st.title}`}>
+                        {errorState.title}
+                      </div>
+                      {showDetail && (
+                        <p className={`text-[11.5px] font-medium leading-relaxed ${st.text}`}>
                           {errorState.message}
                         </p>
-                        <p className="mt-1 text-[11px] font-semibold text-slate-600">
-                          {errorState.hint}
-                        </p>
-                      </div>
+                      )}
+                      <p className="text-[11px] font-semibold text-slate-600 leading-relaxed">
+                        {errorState.hint}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+
+                    <div className={`grid w-full gap-2 pt-1 ${hasPrimaryAction ? "grid-cols-2" : "grid-cols-1"}`}>
                       {(errorState.kind === "network" || errorState.kind === "server" || errorState.kind === "ratelimit") && (
                         <button
                           type="submit"
                           disabled={loading}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 px-3 py-1.5 text-[11.5px] font-bold text-slate-800 shadow-2xs cursor-pointer"
                         >
                           <FiRefreshCw className="h-3.5 w-3.5 text-blue-600" />
                           Coba Lagi
@@ -557,7 +568,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={handleForgotPassword}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-2xs cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 px-3 py-1.5 text-[11.5px] font-bold text-blue-700 shadow-2xs cursor-pointer"
                         >
                           <FiLock className="h-3.5 w-3.5" />
                           Reset Kata Sandi
@@ -565,7 +576,7 @@ export default function LoginPage() {
                       )}
                       <Link
                         to="/beranda"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs no-underline"
+                        className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 px-3 py-1.5 text-[11.5px] font-bold text-slate-700 shadow-2xs no-underline"
                       >
                         <FiHome className="h-3.5 w-3.5 text-blue-600" />
                         Kembali ke Beranda

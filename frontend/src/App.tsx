@@ -29,7 +29,8 @@ import ErrorBoundary from "./components/ErrorBoundary.tsx";
 
 function Guard({ roles, children }: { roles?: string[]; children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth();
-  if (!isAuthenticated) return <ErrorStatusPage code={401} reason="unauthenticated" />;
+  // Anti-enumeration: unauthenticated direct guesses to private routes return the exact same 404 as unknown paths
+  if (!isAuthenticated) return <ErrorStatusPage code={404} reason="not_found" />;
   if (roles && !hasRole(user, roles)) return <ErrorStatusPage code={403} reason="role" />;
   return <>{children}</>;
 }
