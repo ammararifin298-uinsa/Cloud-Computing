@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { useAuth } from "./context/AuthContext.jsx";
 import { hasRole } from "./lib/api.js";
 import BackupPage from "./pages/BackupPage.jsx";
+import ArsitekturPage from "./pages/ArsitekturPage.jsx";
 import BantuanPage from "./pages/BantuanPage.jsx";
 import BerandaPage from "./pages/BerandaPage.jsx";
 import CheckpointPage from "./pages/CheckpointPage.jsx";
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/tarif" element={<TarifPage />} />
           <Route path="/layanan" element={<LayananPage />} />
           <Route path="/bantuan" element={<BantuanPage />} />
+          <Route path="/arsitektur" element={<ArsitekturPage />} />
           <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
           <Route path="/register" element={isAuthenticated ? <Navigate to="/" replace /> : <RegisterPage />} />
           <Route

@@ -26,6 +26,7 @@ $targets = @(
   @{ name = 'tracking-service'; min = $AppMin; max = $AppMax },
   @{ name = 'auth-service';     min = $AppMin; max = $AppMax },
   @{ name = 'media-service';    min = $AppMin; max = $AppMax },
+  @{ name = 'cdn';              min = 2;       max = 6       },
   @{ name = 'db-replica';       min = $DbMin;  max = $DbMax  }
 )
 

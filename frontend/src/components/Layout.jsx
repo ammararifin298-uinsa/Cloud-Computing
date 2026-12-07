@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   FiBarChart2,
   FiBell,
+  FiCpu,
   FiDatabase,
   FiHome,
   FiLogOut,
@@ -102,6 +103,7 @@ export function PublicLayout() {
               <Link to="/lacak" className="text-slate-300 hover:text-white no-underline">Lacak Paket</Link>
               <Link to="/tarif" className="text-slate-300 hover:text-white no-underline">Cek Tarif</Link>
               <Link to="/layanan" className="text-slate-300 hover:text-white no-underline">Layanan</Link>
+              <Link to="/arsitektur" className="text-slate-300 hover:text-white no-underline">Arsitektur HA & Sharding</Link>
               <Link to="/bantuan" className="text-slate-300 hover:text-white no-underline">Pusat Bantuan</Link>
             </div>
           </div>
@@ -157,6 +159,7 @@ const NAV_GROUPS = [
     items: [
       { to: "/pengajuan-kurir", label: "Manajemen Kurir", icon: FiTruck, roles: ["superadmin", "admin", "supervisor"] },
       { to: "/pegawai", label: "Manajemen Pegawai", icon: FiUsers, roles: ["superadmin", "admin"] },
+      { to: "/arsitektur", label: "Arsitektur & Sharding", icon: FiCpu, roles: ["superadmin", "admin", "supervisor"] },
       { to: "/backup", label: "Cadangan Data", icon: FiDatabase, roles: ["superadmin"] },
     ],
   },

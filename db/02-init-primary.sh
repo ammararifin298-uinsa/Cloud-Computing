@@ -21,6 +21,8 @@ max_replication_slots = 40
 wal_keep_size = 128MB
 hot_standby = on
 hot_standby_feedback = on
+synchronous_commit = on
+synchronous_standby_names = 'ANY 1 (*)'
 EOF
 
 echo "host replication replicator 0.0.0.0/0 scram-sha-256" >> "$PGDATA/pg_hba.conf"

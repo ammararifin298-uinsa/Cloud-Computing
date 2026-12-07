@@ -1,3 +1,4 @@
+import os from "node:os";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -8,10 +9,17 @@ import { DomainError } from "./domain/errors.js";
 import { closePools } from "./infra/db.js";
 import { createHealthRouter } from "./routes/healthRoutes.js";
 
+const HOST_ID = os.hostname();
+
 export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb", checkDb = true, checkStorage = false } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader("X-App-Node", `${serviceName}:${HOST_ID}`);
+    next();
+  });
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
@@ -20,6 +28,7 @@ export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb
       credentials: false,
       methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-Request-ID"],
+      exposedHeaders: ["X-App-Node", "X-CDN-Edge", "X-Cache-Status", "X-CDN-Cache", "X-Served-By", "X-Request-ID"],
     })
   );
   app.use(express.json({ limit: jsonLimit }));

@@ -488,7 +488,7 @@ export class AuthService {
       return res.rows[0] || null;
     });
     if (!row) throw new NotFoundError("Akun pengguna tidak ditemukan");
-    return toSafeUser(row, false);
+    return { ...toSafeUser(row, false), served_by_node: config.nodeName };
   }
 
   static async updateMe(userId, body) {
@@ -897,26 +897,113 @@ export class AuthService {
       /* backup dir may not exist locally */
     }
 
-    let dbCluster = { role: "Primary + Multi Read Replica", standby_count: 0 };
+    let dbCluster = {
+      role: "Primary + Multi Read Replica",
+      standby_count: 0,
+      synchronous_commit: "off",
+      synchronous_standby_names: "",
+      rpo_zero: false,
+      standbys: [],
+    };
+    let sharding = {
+      enabled: false,
+      strategy: "PostgreSQL 16 Declarative HASH (MODULUS 2) + postgres_fdw",
+      shards: [],
+      total_sharded_shipments: 0,
+      total_sharded_events: 0,
+    };
+
     try {
-      dbCluster = await withWriteTx(async (client) => {
+      const liveDb = await withWriteTx(async (client) => {
         const rec = await client.query("SELECT pg_is_in_recovery() AS r");
-        const rep = await client.query("SELECT count(*)::int AS c FROM pg_stat_replication");
+        const syncCfg = await client.query(
+          "SELECT current_setting('synchronous_commit') AS sc, current_setting('synchronous_standby_names') AS ssn"
+        );
+        const rep = await client.query(
+          `SELECT application_name, client_addr::text AS client_addr, state, sync_state,
+                  sent_lsn::text AS sent_lsn, flush_lsn::text AS flush_lsn, replay_lsn::text AS replay_lsn
+           FROM pg_stat_replication
+           ORDER BY sync_state DESC, application_name ASC`
+        );
+
+        let shardStats = null;
+        try {
+          const sRes = await client.query(
+            `SELECT
+               (SELECT count(*)::int FROM sharded_shipments_p0) AS s1_shipments,
+               (SELECT count(*)::int FROM sharded_shipments_p1) AS s2_shipments,
+               (SELECT count(*)::int FROM sharded_tracking_events_p0) AS s1_events,
+               (SELECT count(*)::int FROM sharded_tracking_events_p1) AS s2_events,
+               (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p0 ORDER BY created_at DESC LIMIT 3) t0) AS s1_samples,
+               (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p1 ORDER BY created_at DESC LIMIT 3) t1) AS s2_samples`
+          );
+          shardStats = sRes.rows[0];
+        } catch {
+          /* sharding tables optional if shard nodes warming up */
+        }
+
         return {
-          role: rec.rows[0].r ? "Standby" : "Primary (Read-Write)",
-          standby_count: rep.rows[0].c,
+          isRecovery: rec.rows[0].r,
+          sc: syncCfg.rows[0].sc,
+          ssn: syncCfg.rows[0].ssn,
+          standbys: rep.rows,
+          shardStats,
         };
       });
+
+      const hasSyncStandby = liveDb.standbys.some((s) => s.sync_state === "sync" || s.sync_state === "quorum");
+      dbCluster = {
+        role: liveDb.isRecovery ? "Promoted Standby" : "Primary (Read-Write)",
+        standby_count: liveDb.standbys.length,
+        synchronous_commit: liveDb.sc,
+        synchronous_standby_names: liveDb.ssn,
+        rpo_zero: liveDb.sc === "on" && Boolean(liveDb.ssn) && hasSyncStandby,
+        standbys: liveDb.standbys,
+      };
+
+      if (liveDb.shardStats) {
+        const st = liveDb.shardStats;
+        sharding = {
+          enabled: true,
+          strategy: "PostgreSQL 16 Declarative HASH(code) + postgres_fdw",
+          total_sharded_shipments: st.s1_shipments + st.s2_shipments,
+          total_sharded_events: st.s1_events + st.s2_events,
+          shards: [
+            {
+              node: "lacakin-db-shard-1",
+              partition: "MODULUS 2, REMAINDER 0",
+              shipments: st.s1_shipments,
+              events: st.s1_events,
+              samples: st.s1_samples || [],
+            },
+            {
+              node: "lacakin-db-shard-2",
+              partition: "MODULUS 2, REMAINDER 1",
+              shipments: st.s2_shipments,
+              events: st.s2_events,
+              samples: st.s2_samples || [],
+            },
+          ],
+        };
+      }
     } catch {
       /* degraded */
     }
+
+    const redisAlive = await import("../infra/redis.js")
+      .then((m) => m.redisPing())
+      .catch(() => false);
 
     return {
       app_node: config.nodeName,
       interval_seconds: config.backupInterval,
       retention_hours: 24,
-      storage: "Dedicated DR Backup Volume (/backups, terpisah dari MinIO media)",
+      offsite_retention_days: 30,
+      offsite_remote: process.env.RCLONE_REMOTE || null,
+      storage: "Dedicated DR Backup Volume (/backups) + Off-Site Cloud Sync (rclone)",
+      redis_session_cache: redisAlive ? "ACTIVE (RAM-only, Fail-Open)" : "FALLBACK (PostgreSQL)",
       db_cluster: dbCluster,
+      sharding,
       files,
     };
   }

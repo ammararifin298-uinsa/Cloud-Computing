@@ -1,0 +1,61 @@
+# =============================================================================
+# SERVER 1 · UTAMA (AKTIF) — Override untuk Replikasi Lintas 2 Laptop (LAN / Wi-Fi)
+# Cara pakai di Laptop 1:
+#   docker compose -f docker-compose.yml -f docker-compose.laptop-a.yml up -d
+# Membuka port replikasi internal (PostgreSQL Primary + Shard 1..2 + Redis + MinIO)
+# agar Laptop 2 (Server Cadangan) dapat melakukan replikasi sinkron RPO = 0.
+# =============================================================================
+
+services:
+  db-primary:
+    ports:
+      - "5432:5432"
+    networks:
+      - frontend_net
+      - backend_net
+
+  db-shard-1:
+    ports:
+      - "5433:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "max_wal_senders=10"
+      - "-c"
+      - "synchronous_commit=on"
+      - "-c"
+      - "synchronous_standby_names=ANY 1 (*)"
+    networks:
+      - frontend_net
+      - backend_net
+
+  db-shard-2:
+    ports:
+      - "5434:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "max_wal_senders=10"
+      - "-c"
+      - "synchronous_commit=on"
+      - "-c"
+      - "synchronous_standby_names=ANY 1 (*)"
+    networks:
+      - frontend_net
+      - backend_net
+
+  redis:
+    ports:
+      - "6379:6379"
+    networks:
+      - frontend_net
+      - backend_net
+
+  minio:
+    ports:
+      - "9000:9000"
+      - "9001:9001"

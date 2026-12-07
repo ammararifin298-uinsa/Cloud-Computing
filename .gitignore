@@ -7,6 +7,7 @@ backups/
 # Environment secrets (keep .env.example tracked)
 .env
 .env.local
+backup/rclone.conf
 
 # Node.js dependencies
 node_modules/

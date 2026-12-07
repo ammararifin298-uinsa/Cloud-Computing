@@ -83,15 +83,24 @@ export default function BackupPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={loadBackups}
-            disabled={loading}
-            className="inline-flex min-h-[40px] w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
-          >
-            <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
-            <span>Muat Ulang</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <Link
+              to="/arsitektur"
+              className="inline-flex min-h-[40px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs font-bold text-white shadow-xs no-underline"
+            >
+              <FiLayers className="h-3.5 w-3.5" />
+              <span>Desain & Klaster Live</span>
+            </Link>
+            <button
+              type="button"
+              onClick={loadBackups}
+              disabled={loading}
+              className="inline-flex min-h-[40px] flex-1 sm:flex-initial shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs cursor-pointer"
+            >
+              <FiRefreshCw className={`h-3.5 w-3.5 text-blue-600 ${loading ? "animate-spin" : ""}`} />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
         </div>
       </div>
 

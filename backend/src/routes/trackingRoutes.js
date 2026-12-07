@@ -70,6 +70,131 @@ const eventSchema = z.object({
 export function createTrackingRouter() {
   const router = Router();
 
+  // Public cluster & sharding live telemetry (for side-by-side Design vs Implementation verification)
+  router.get("/api/cluster-info", async (req, res, next) => {
+    try {
+      const { withWriteTx } = await import("../infra/db.js");
+      const { redisPing } = await import("../infra/redis.js");
+      const { config } = await import("../core/config.js");
+      const lookupCode = req.query.code ? String(req.query.code).trim().toUpperCase() : null;
+
+      const [dbInfo, redisOk] = await Promise.all([
+        withWriteTx(async (client) => {
+          const rec = await client.query("SELECT pg_is_in_recovery() AS r");
+          const syncCfg = await client.query(
+            "SELECT current_setting('synchronous_commit') AS sc, current_setting('synchronous_standby_names') AS ssn"
+          );
+          const rep = await client.query(
+            `SELECT application_name, COALESCE(client_addr::text, 'internal-docker') AS client_addr,
+                    state, sync_state, sent_lsn::text AS sent_lsn, flush_lsn::text AS flush_lsn
+             FROM pg_stat_replication
+             ORDER BY sync_state DESC, application_name ASC`
+          );
+
+          let shardStats = null;
+          let shardLookup = null;
+          try {
+            const sRes = await client.query(
+              `SELECT
+                 (SELECT count(*)::int FROM sharded_shipments_p0) AS s1_shipments,
+                 (SELECT count(*)::int FROM sharded_shipments_p1) AS s2_shipments,
+                 (SELECT count(*)::int FROM sharded_tracking_events_p0) AS s1_events,
+                 (SELECT count(*)::int FROM sharded_tracking_events_p1) AS s2_events,
+                 (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p0 ORDER BY created_at DESC LIMIT 4) t0) AS s1_samples,
+                 (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p1 ORDER BY created_at DESC LIMIT 4) t1) AS s2_samples`
+            );
+            shardStats = sRes.rows[0];
+
+            if (lookupCode) {
+              const lk = await client.query(
+                `SELECT tableoid::regclass::text AS partition_table, code, service_code, current_status, total_cost
+                 FROM sharded_shipments
+                 WHERE code = $1
+                 LIMIT 1`,
+                [lookupCode]
+              );
+              if (lk.rows[0]) {
+                const row = lk.rows[0];
+                const isShard1 = row.partition_table.endsWith("_p0");
+                shardLookup = {
+                  found: true,
+                  code: row.code,
+                  service_code: row.service_code,
+                  current_status: row.current_status,
+                  total_cost: row.total_cost,
+                  partition_table: row.partition_table,
+                  physical_container: isShard1 ? "lacakin-db-shard-1" : "lacakin-db-shard-2",
+                  hash_rule: isShard1 ? "MODULUS 2, REMAINDER 0" : "MODULUS 2, REMAINDER 1",
+                };
+              } else {
+                shardLookup = { found: false, code: lookupCode };
+              }
+            }
+          } catch {
+            /* shards warming up */
+          }
+
+          return {
+            isRecovery: rec.rows[0].r,
+            sc: syncCfg.rows[0].sc,
+            ssn: syncCfg.rows[0].ssn,
+            standbys: rep.rows,
+            shardStats,
+            shardLookup,
+          };
+        }),
+        redisPing().catch(() => false),
+      ]);
+
+      const hasSync = dbInfo.standbys.some((s) => s.sync_state === "sync" || s.sync_state === "quorum");
+      res.json({
+        timestamp: new Date().toISOString(),
+        served_by_node: config.nodeName,
+        redis: {
+          status: redisOk ? "ONLINE" : "FALLBACK_PG",
+          mode: "Volatile RAM-only (64 MB allkeys-lru, Fail-Open, Non-Financial)",
+        },
+        replication: {
+          role: dbInfo.isRecovery ? "PROMOTED_STANDBY" : "PRIMARY_RW",
+          synchronous_commit: dbInfo.sc,
+          synchronous_standby_names: dbInfo.ssn,
+          rpo_zero: dbInfo.sc === "on" && Boolean(dbInfo.ssn) && hasSync,
+          standby_count: dbInfo.standbys.length,
+          standbys: dbInfo.standbys,
+        },
+        sharding: dbInfo.shardStats
+          ? {
+              enabled: true,
+              engine: "PostgreSQL 16 Declarative PARTITION BY HASH(code) + postgres_fdw",
+              total_shipments: dbInfo.shardStats.s1_shipments + dbInfo.shardStats.s2_shipments,
+              total_events: dbInfo.shardStats.s1_events + dbInfo.shardStats.s2_events,
+              shards: [
+                {
+                  id: 1,
+                  container: "lacakin-db-shard-1",
+                  rule: "MODULUS 2, REMAINDER 0",
+                  shipments: dbInfo.shardStats.s1_shipments,
+                  events: dbInfo.shardStats.s1_events,
+                  samples: dbInfo.shardStats.s1_samples,
+                },
+                {
+                  id: 2,
+                  container: "lacakin-db-shard-2",
+                  rule: "MODULUS 2, REMAINDER 1",
+                  shipments: dbInfo.shardStats.s2_shipments,
+                  events: dbInfo.shardStats.s2_events,
+                  samples: dbInfo.shardStats.s2_samples,
+                },
+              ],
+              lookup: dbInfo.shardLookup,
+            }
+          : { enabled: false, shards: [], lookup: null },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Public reference data (cities, hubs, services) & tariff calculator
   router.get("/api/reference", async (_req, res, next) => {
     try {

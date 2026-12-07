@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LACAKIN · Arsitektur Final On-Premise (Siap Deploy)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 16px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .sheet {
+      max-width: 1680px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+    .subtitle { font-size: 11px; color: #475569; margin-top: 2px; }
+    .spec-note {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 10px;
+      max-width: 560px;
+      color: #334155;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
+      margin-bottom: 12px;
+      background: #fcfdff;
+      font-weight: 600;
+    }
+    .line { display: inline-block; width: 26px; height: 0; vertical-align: middle; margin-right: 6px; }
+    .l-req { border-top: 2px solid #1e293b; }
+    .l-cdn { border-top: 2px solid #0d9488; }
+    .l-rep { border-top: 2px dashed #7c3aed; }
+    .l-fail { border-top: 2px dashed #dc2626; }
+
+    .entry-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .entry-box {
+      border: 1.5px solid #0284c7;
+      background: #f0f9ff;
+      border-radius: 8px;
+      padding: 6px 22px;
+      text-align: center;
+    }
+    .vip-box {
+      border: 1.5px solid #059669;
+      background: #ecfdf5;
+      border-radius: 8px;
+      padding: 6px 24px;
+      text-align: center;
+    }
+
+    .cluster-grid {
+      display: grid;
+      grid-template-columns: 1fr 126px 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .server-box {
+      border: 2px solid #64748b;
+      border-radius: 12px;
+      padding: 10px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .server-box.standby {
+      border-style: dashed;
+      border-color: #d97706;
+      background: #fffdf7;
+    }
+    .srv-head {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tier {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    .t-waf { background: #fff1f2; border-color: #fda4af; }
+    .t-lb  { background: #ecfdf5; border-color: #6ee7b7; }
+    .t-cdn { background: #f0fdfa; border-color: #5eead4; }
+    .t-s3  { background: #fffbeb; border-color: #fcd34d; }
+    .t-auth{ background: #eef2ff; border-color: #a5b4fc; }
+    .t-red { background: #faf5ff; border-color: #d8b4fe; }
+    .t-ms  { background: #eff6ff; border-color: #93c5fd; }
+    .t-pool{ background: #f1f5f9; border-color: #94a3b8; }
+    .t-db  { background: #fdf4ff; border-color: #e879f9; }
+    .t-ops { background: #f8fafc; border-color: #cbd5e1; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .workers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 5px; }
+    .w-card {
+      border: 1px solid #93c5fd;
+      background: #ffffff;
+      border-radius: 5px;
+      padding: 3px 2px;
+      text-align: center;
+      font-size: 9px;
+    }
+    .w-card.dashed { border-style: dashed; opacity: 0.78; }
+    .spec { font-family: Consolas, monospace; font-size: 9.5px; font-weight: 700; color: #334155; margin-top: 2px; }
+
+    .lan-col {
+      border: 1.5px dashed #8b5cf6;
+      background: #f5f3ff;
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #5b21b6;
+    }
+    .lan-pill {
+      background: #ffffff;
+      border: 1px solid #c4b5fd;
+      border-radius: 6px;
+      padding: 4px 5px;
+      width: 100%;
+    }
+    .flow-box {
+      margin-top: 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+    }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 24px;
+      margin-top: 6px;
+      font-size: 10.5px;
+    }
+    @media print {
+      @page { size: A3 landscape; margin: 8mm; }
+      body { background: #fff; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="header">
+      <div>
+        <div class="title">LACAKIN · ARSITEKTUR FINAL ON-PREMISE HA, AUTO-SHARDING &amp; DR (SIAP DEPLOY 2 LAPTOP)</div>
+        <div class="subtitle">
+          Dua server dengan Docker Compose (<code>name: lacakin</code>) · Satu titik masuk · WAF + Honeypot → Load Balancer → Multi-Edge CDN + MinIO S3 → Stateless Auth + Redis → Microservices (2→10) → Pooler + PostgreSQL HASH Shard Router → Shard 1–2 + Read Replicas
+        </div>
+      </div>
+      <div class="spec-note">
+        Spesifikasi tiap kotak = batas keras kontainer di <code>docker-compose.yml</code> (<code>mem_limit</code> RAM &amp; <code>cpus</code> vCPU). Server 2 = salinan lengkap Server 1. Replikasi sinkron (<code>RPO = 0</code>) untuk tahan perangkat mati; Backup berkala (<code>pg_dump</code> + Google Drive <code>rclone</code>) terpisah untuk proteksi <em>human error</em>; Sharding otomatis membagi beban tulis.
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i class="line l-req"></i>alur request / transaksi ACID</span>
+      <span><i class="line l-cdn"></i>aset statis &amp; foto media (Browser → Edge CDN → MinIO Object Storage)</span>
+      <span><i class="line l-rep"></i>replikasi sinkron Server 1 → Server 2 via LAN / Wi-Fi (RPO = 0, tanpa kehilangan data)</span>
+      <span><i class="line l-fail"></i>failover otomatis: Watchdog Server 2 mem-promote DB, Shard, &amp; Redis</span>
+    </div>
+
+    <div class="entry-wrap">
+      <div class="entry-box">
+        <strong>Pengguna · Browser (Publik &amp; Internal 5 Role RBAC)</strong><br />
+        <span>login · cek tarif Jatim · buat pesanan · bayar QRIS/COD · lacak resi · scan barcode · unggah foto bukti · ekspor laporan</span>
+      </div>
+      <div class="vip-box">
+        <strong>Titik Masuk Tunggal · DNS <code>lacakin.lokal</code> → IP Virtual / Gateway (Port 8000 Utama / 8001 Failover)</strong><br />
+        <span>Menunjuk ke Server 1 (aktif); saat Server 1 mati otomatis diambil alih Server 2 · Hanya layer WAF + Load Balancer yang membuka port keluar</span>
+      </div>
+    </div>
+
+    <div class="cluster-grid">
+      <!-- SERVER 1 -->
+      <div class="server-box">
+        <div class="srv-head">
+          <div>
+            <strong>SERVER 1 · UTAMA (Aktif)</strong><br />
+            <span>Laptop 1 · Docker Engine + Compose (21 Kontainer Dasar)</span>
+          </div>
+          <div class="spec">Total dasar: 8,25 vCPU · 3,45 GB RAM</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-waf">
+            <strong>WAF + Honeypot Edge (<code>lacakin-lb-1</code>)</strong>
+            <div>Filter SQLi / XSS / Traversal / Scanner (403) · Jebakan <code>/wp-admin</code> &amp; <code>/.env</code> ke <code>honeypot.log</code></div>
+            <div class="spec">0,50 vCPU · 128 MB RAM · Port :8000 / :8080</div>
+          </div>
+          <div class="tier t-lb">
+            <strong>Load Balancer Standby (<code>lacakin-lb-2</code>)</strong>
+            <div>Dynamic DNS round-robin · Rate Limit 429 · Micro-cache 60s · Active Healthcheck</div>
+            <div class="spec">0,50 vCPU · 128 MB RAM · Port :8001</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-cdn">
+            <strong>Multi-Edge CDN + React 19 SPA (<code>lacakin-cdn-1..6</code>)</strong>
+            <div>Scale-out 2 → 6 · Nginx <code>proxy_cache</code> (<code>MISS → HIT</code>) di depan MinIO untuk <code>/uploads/*</code> &amp; <code>/images/*</code></div>
+            <div class="spec">Tiap node: 0,50 vCPU · 192 MB RAM · Cache 128 MB</div>
+          </div>
+          <div class="tier t-s3">
+            <strong>MinIO Object Storage S3 (<code>lacakin-minio</code>)</strong>
+            <div>Origin seluruh 557 objek gambar (284 foto bukti, 252 dokumen/avatar, 21 banner UI)</div>
+            <div class="spec">0,50 vCPU · 256 MB RAM · Bucket: lacakin-media</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-auth">
+            <strong>Login Server Stateless (<code>lacakin-auth-service-1..10</code>)</strong>
+            <div>Scale-out 2 → 10 · JWT HS256 + RBAC · Verifikasi sesi lintas server via Redis</div>
+            <div class="spec">Tiap instance: 0,50 vCPU · 256 MB RAM</div>
+          </div>
+          <div class="tier t-red">
+            <strong>Redis PRIMARY (<code>lacakin-redis</code>)</strong>
+            <div>Sesi login (<code>lacakin:sess:*</code>) + cache referensi · RAM-only LRU (Fail-Open, Non-Finansial)</div>
+            <div class="spec">0,25 vCPU · 96 MB RAM (64 MB maxmemory)</div>
+          </div>
+        </div>
+
+        <div class="tier t-ms">
+          <strong>BACKEND MICROSERVICES · <code>tracking-service</code> (1–10) &amp; <code>media-service</code> (1–10) · Auto-Scale CPU &gt; 65%</strong>
+          <div class="workers">
+            <div class="w-card"><strong>Track 1</strong><br/>0,75c · 256M</div>
+            <div class="w-card"><strong>Track 2</strong><br/>0,75c · 256M</div>
+            <div class="w-card dashed"><strong>Track 3..10</strong><br/>0,75c · 256M</div>
+            <div class="w-card"><strong>Media 1</strong><br/>0,50c · 256M</div>
+            <div class="w-card"><strong>Media 2</strong><br/>0,50c · 256M</div>
+            <div class="w-card dashed"><strong>Media 3..10</strong><br/>0,50c · 256M</div>
+          </div>
+        </div>
+
+        <div class="tier t-pool">
+          <strong>Pooler + Read Balancer + Shard Router Otomatis</strong>
+          <div><code>pgbouncer-rw</code> (0,35c · 96M) + <code>pgbouncer-ro</code> (0,35c · 96M) + <code>haproxy-db</code> (0,25c · 64M) · PostgreSQL 16 Declarative <code>PARTITION BY HASH(code)</code> + <code>postgres_fdw</code> memilih Shard otomatis</div>
+        </div>
+
+        <div class="grid-3">
+          <div class="tier t-db">
+            <strong>DB Coordinator PRIMARY</strong>
+            <div>ACID + 2..20 Read Replicas (Sync WAL)</div>
+            <div class="spec">0,75c · 256M (+2×256M RO)</div>
+          </div>
+          <div class="tier t-db">
+            <strong>Shard 1 · PostgreSQL Primary</strong>
+            <div><code>HASH(code)</code> Mod 2 Rem 0</div>
+            <div class="spec">lacakin-db-shard-1 · 0,40c · 160M</div>
+          </div>
+          <div class="tier t-db">
+            <strong>Shard 2 · PostgreSQL Primary</strong>
+            <div><code>HASH(code)</code> Mod 2 Rem 1</div>
+            <div class="spec">lacakin-db-shard-2 · 0,40c · 160M</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="tier t-ops">
+            <strong>Monitoring &amp; Autoscaler</strong>
+            <div>Prometheus <code>/metrics</code> + <code>autoscaler.ps1</code></div>
+            <div class="spec">Interval cek: 5 detik</div>
+          </div>
+          <div class="tier t-ops">
+            <strong>Backup Terjadwal (<code>pg_dump</code>)</strong>
+            <div>Primary + tiap Shard · Lokal 24j + GDrive 30h</div>
+            <div class="spec">lacakin-backup · 0,50c · 256M</div>
+          </div>
+          <div class="tier t-ops">
+            <strong>Self-Healing Watchdog</strong>
+            <div>Auto-restart kontainer <em>unhealthy</em></div>
+            <div class="spec">lacakin-autoheal · 0,15c · 64M</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAN CABLE -->
+      <div class="lan-col">
+        <div>KABEL LAN / WI-FI ANTAR LAPTOP</div>
+        <div class="lan-pill">⇄ Replikasi Redis<br/>(REPLICAOF :6379)</div>
+        <div class="lan-pill">⇄ Sync WAL Primary<br/>(RPO = 0 Byte)</div>
+        <div class="lan-pill">⇄ Sync WAL Shard 1<br/>(Port :5433)</div>
+        <div class="lan-pill">⇄ Sync WAL Shard 2<br/>(Port :5434)</div>
+        <div class="lan-pill">⇄ Mirror Foto S3<br/>(MinIO :9000)</div>
+        <div class="lan-pill" style="border-color:#fca5a5;color:#b91c1c;background:#fef2f2;">⚡ Watchdog Ping<br/>Tiap 5 Detik</div>
+      </div>
+
+      <!-- SERVER 2 -->
+      <div class="server-box standby">
+        <div class="srv-head">
+          <div>
+            <strong>SERVER 2 · CADANGAN (Siaga / Hot Standby)</strong><br />
+            <span>Laptop 2 · Salinan Lengkap Server 1 (<code>docker-compose.laptop-b.yml</code>)</span>
+          </div>
+          <div class="spec">Siap ambil alih otomatis (RPO = 0)</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-waf">
+            <strong>WAF + Honeypot Edge (<code>lacakin-lb-1</code>)</strong>
+            <div>Identik Server 1 · Siaga menerima pengalihan trafik saat Server 1 tumbang</div>
+            <div class="spec">0,50 vCPU · 128 MB RAM</div>
+          </div>
+          <div class="tier t-lb">
+            <strong>Load Balancer Standby (<code>lacakin-lb-2</code>)</strong>
+            <div>Dynamic DNS round-robin · Healthcheck ke replika lokal Server 2</div>
+            <div class="spec">0,50 vCPU · 128 MB RAM</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-cdn">
+            <strong>Multi-Edge CDN + React 19 SPA (<code>lacakin-cdn-1..6</code>)</strong>
+            <div>Scale-out 2 → 6 · Proxy cache lokal di depan MinIO Replica Server 2</div>
+            <div class="spec">Tiap node: 0,50 vCPU · 192 MB RAM</div>
+          </div>
+          <div class="tier t-s3">
+            <strong>MinIO Object Storage REPLICA</strong>
+            <div>Menerima sinkronisasi foto bukti pengiriman &amp; dokumen dari Server 1</div>
+            <div class="spec">0,50 vCPU · 256 MB RAM</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="tier t-auth">
+            <strong>Login Server Stateless (<code>lacakin-auth-service-1..10</code>)</strong>
+            <div>Langsung mengenali sesi user dari Redis Replica tanpa perlu login ulang</div>
+            <div class="spec">Tiap instance: 0,50 vCPU · 256 MB RAM</div>
+          </div>
+          <div class="tier t-red">
+            <strong>Redis REPLICA (<code>lacakin-redis</code>)</strong>
+            <div>Streaming dari Redis Server 1 · Otomatis <code>REPLICAOF NO ONE</code> saat failover</div>
+            <div class="spec">0,25 vCPU · 96 MB RAM</div>
+          </div>
+        </div>
+
+        <div class="tier t-ms">
+          <strong>BACKEND MICROSERVICES SIAGA · <code>tracking-service</code> (1–10) &amp; <code>media-service</code> (1–10)</strong>
+          <div class="workers">
+            <div class="w-card"><strong>Track 1</strong><br/>0,75c · 256M</div>
+            <div class="w-card"><strong>Track 2</strong><br/>0,75c · 256M</div>
+            <div class="w-card dashed"><strong>Track 3..10</strong><br/>0,75c · 256M</div>
+            <div class="w-card"><strong>Media 1</strong><br/>0,50c · 256M</div>
+            <div class="w-card"><strong>Media 2</strong><br/>0,50c · 256M</div>
+            <div class="w-card dashed"><strong>Media 3..10</strong><br/>0,50c · 256M</div>
+          </div>
+        </div>
+
+        <div class="tier t-pool">
+          <strong>Pooler + Read Balancer + Shard Router Siaga</strong>
+          <div><code>pgbouncer-rw/ro</code> + <code>haproxy-db</code> + <code>HASH(code)</code> Shard Router mengarah ke DB Server 2 begitu dipromosikan</div>
+        </div>
+
+        <div class="grid-3">
+          <div class="tier t-db">
+            <strong>DB Coord REPLICA</strong>
+            <div>Sync WAL dari Server 1:5432</div>
+            <div class="spec">Siap pg_promote() → RW</div>
+          </div>
+          <div class="tier t-db">
+            <strong>Shard 1 REPLICA</strong>
+            <div>Sync WAL dari Server 1:5433</div>
+            <div class="spec">Siap pg_promote() → RW</div>
+          </div>
+          <div class="tier t-db">
+            <strong>Shard 2 REPLICA</strong>
+            <div>Sync WAL dari Server 1:5434</div>
+            <div class="spec">Siap pg_promote() → RW</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="tier t-ops">
+            <strong>Monitoring &amp; Autoscaler</strong>
+            <div>Prometheus <code>/metrics</code> + <code>autoscaler.ps1</code></div>
+            <div class="spec">Interval cek: 5 detik</div>
+          </div>
+          <div class="tier t-ops">
+            <strong>Backup Terjadwal (<code>pg_dump</code>)</strong>
+            <div>Siap cadangkan lokal + Google Drive</div>
+            <div class="spec">lacakin-backup · 0,50c · 256M</div>
+          </div>
+          <div class="tier t-waf">
+            <strong>Watchdog Failover Aktif</strong>
+            <div>Cek Server 1 tiap 5s → Auto-Promote!</div>
+            <div class="spec">lacakin-watchdog · 0,25c · 64M</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-box">
+      <strong>ALUR REQUEST, SHARDING OTOMATIS, &amp; FAILOVER 2 LAPTOP TANPA KEHILANGAN DATA</strong>
+      <div class="flow-grid">
+        <div>1. Pengguna membuka <code>lacakin.lokal</code> (:8000) → mengarah ke <strong>Server 1 (Aktif)</strong>.</div>
+        <div>6. Microservices mengecek cache di <strong>Redis</strong> lebih dulu; transaksi finansial/order wajib langsung ke PostgreSQL (ACID).</div>
+        <div>2. <strong>WAF + Honeypot</strong> menyaring SQLi/XSS/scanner (403) &amp; mencatat akses jebakan ke <code>honeypot.log</code>.</div>
+        <div>7. <strong>PgBouncer + PostgreSQL HASH Shard Router</strong> memilih <code>db-shard-1</code> atau <code>db-shard-2</code> otomatis dari hash kode resi.</div>
+        <div>3. <strong>Load Balancer</strong> membagi beban ke replika Multi-Edge CDN &amp; Microservices dengan <em>health check</em> aktif.</div>
+        <div>8. <strong>DB Primary, Shard 1–2, Redis, dan MinIO</strong> direplikasi sinkron terus-menerus ke <strong>Server 2</strong> lewat LAN (<code>RPO = 0</code>).</div>
+        <div>4. Request terautentikasi diverifikasi oleh <strong>Login Server Stateless + Redis</strong> sehingga login berlaku lintas semua server.</div>
+        <div>9. Saat <strong>Server 1 mati</strong>, <strong>Watchdog Server 2</strong> (cek tiap 5 detik) otomatis mem-promote seluruh DB/Shard &amp; Redis tanpa kehilangan data.</div>
+        <div>5. Gambar UI (<code>/images/*</code>) &amp; foto bukti (<code>/uploads/*</code>) diambil <strong>Edge CDN</strong> dari <strong>MinIO Object Storage</strong> (<code>MISS → HIT</code>).</div>
+        <div>10. <strong>Backup terpisah</strong> (<code>pg_dump</code> tiap shard + <code>rclone</code> Google Drive 30 hari) melindungi dari risiko salah hapus (<em>human error</em>).</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -63,6 +63,7 @@ services:
       - ./db/21-db-role-and-pii-hardening.sql:/docker-entrypoint-initdb.d/21-db-role-and-pii-hardening.sql:ro
       - ./db/22-employee-bank-book-doc.sql:/docker-entrypoint-initdb.d/22-employee-bank-book-doc.sql:ro
       - ./db/23-sync-seed-alignment.sql:/docker-entrypoint-initdb.d/23-sync-seed-alignment.sql:ro
+      - ./db/24-auto-hash-sharding.sql:/docker-entrypoint-initdb.d/24-auto-hash-sharding.sql:ro
     networks:
       - backend_net
     cpus: 0.75
@@ -207,6 +208,61 @@ services:
       interval: 5s
       timeout: 3s
       retries: 6
+
+  # =========================================================================
+  # 1b. AUTOMATIC HORIZONTAL DATABASE SHARDING WORKERS (PostgreSQL HASH + FDW)
+  # =========================================================================
+  db-shard-1:
+    image: postgres:16-alpine
+    container_name: lacakin-db-shard-1
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: logistik_shard
+    volumes:
+      - pgdata_shard_1:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+    networks:
+      - backend_net
+    cpus: 0.40
+    mem_limit: 160m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db-shard-2:
+    image: postgres:16-alpine
+    container_name: lacakin-db-shard-2
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      autoheal: "true"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: logistik_shard
+    volumes:
+      - pgdata_shard_2:/var/lib/postgresql/data
+      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+    networks:
+      - backend_net
+    cpus: 0.40
+    mem_limit: 160m
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # =========================================================================
   # 2. OBJECT STORAGE TIER (MinIO — Dedicated strictly to application media)
@@ -370,6 +426,8 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-lacakin_minio_secret_2026}
       MINIO_BUCKET: ${MINIO_BUCKET:-lacakin-media}
       CDN_PUBLIC_URL: ${CDN_PUBLIC_URL:-http://localhost:8080}
+    volumes:
+      - ./frontend/public/images:/app/static-images:ro
     expose:
       - "8000"
     depends_on:
@@ -389,30 +447,32 @@ services:
       start_period: 8s
 
   # =========================================================================
-  # 4. EDGE CDN & GATEWAY TIER (React SPA Static + Nginx proxy_cache -> MinIO)
+  # 4. MULTI-EDGE CDN DISTRIBUTION & GATEWAY TIER (2..6 Edge PoP Replicas)
   # =========================================================================
   cdn:
     image: nginx:1.27-alpine
-    container_name: lacakin-cdn
+    deploy:
+      replicas: 2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     labels:
       autoheal: "true"
+    tmpfs:
+      - /var/cache/nginx:size=128m,mode=0755
     volumes:
       - ./nginx/cdn.conf:/etc/nginx/nginx.conf:ro
       - ./frontend:/usr/share/nginx/frontend:ro
-      - cdn_cache:/var/cache/nginx
-    ports:
-      - "8080:80"
+    expose:
+      - "80"
     depends_on:
       minio:
         condition: service_healthy
     networks:
       - frontend_net
       - backend_net
-    cpus: 0.75
-    mem_limit: 256m
+    cpus: 0.50
+    mem_limit: 192m
     logging: *default-logging
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/cdn-health >/dev/null || exit 1"]
@@ -432,6 +492,7 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
       - "8000:80"
+      - "8080:80"
     depends_on:
       tracking-service:
         condition: service_healthy
@@ -508,6 +569,7 @@ services:
     volumes:
       - ./backup/backup.sh:/backup.sh:ro
       - ./backup/restore.sh:/restore.sh:ro
+      - ./backup/rclone.conf:/root/.config/rclone/rclone.conf:ro
       - ./backups:/backups
     entrypoint: ["sh", "/backup.sh"]
     depends_on:
@@ -515,6 +577,7 @@ services:
         condition: service_healthy
     networks:
       - backend_net
+      - frontend_net
     cpus: 0.50
     mem_limit: 256m
     logging: *default-logging
@@ -551,6 +614,8 @@ networks:
 volumes:
   pgdata_primary:
     name: logistik-dr_pgdata_primary
+  pgdata_shard_1:
+  pgdata_shard_2:
   minio_data:
     name: logistik-dr_minio_data
   cdn_cache:

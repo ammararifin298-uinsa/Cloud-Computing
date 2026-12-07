@@ -1,0 +1,98 @@
+# =============================================================================
+# SERVER 2 · CADANGAN (SIAGA) — Salinan Lengkap Server 1 + Auto-Failover Watchdog
+# Cara pakai di Laptop 2 (set SERVER_1_IP ke IP LAN Laptop 1):
+#   $env:SERVER_1_IP="192.168.1.10"
+#   docker compose -f docker-compose.yml -f docker-compose.laptop-b.yml up -d
+#
+# Saat Server 1 aktif:
+#   - db-primary, db-shard-1, db-shard-2 berjalan sebagai Synchronous Streaming Replica (RPO = 0)
+#   - redis berjalan sebagai REPLICAOF Server 1 (sesi login tetap tersimpan di kedua laptop)
+#   - minio-mirror menyalin bukti foto real-time dari MinIO Server 1
+# Saat Server 1 mati / kabel LAN dicabut:
+#   - watchdog (cek tiap 5 detik) otomatis mem-promote seluruh DB & Redis di Server 2 menjadi PRIMARY!
+# =============================================================================
+
+services:
+  db-primary:
+    volumes:
+      - pgdata_primary:/var/lib/postgresql/data
+      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+    environment:
+      UPSTREAM_HOST: ${SERVER_1_IP:?Set SERVER_1_IP ke alamat IP LAN Laptop 1}
+      UPSTREAM_PORT: 5432
+      APP_NAME: laptop2_primary_replica
+    entrypoint: ["sh", "/standby-pg.sh"]
+    networks:
+      - frontend_net
+      - backend_net
+
+  db-shard-1:
+    volumes:
+      - pgdata_shard_1:/var/lib/postgresql/data
+      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+    environment:
+      UPSTREAM_HOST: ${SERVER_1_IP}
+      UPSTREAM_PORT: 5433
+      POSTGRES_DB: logistik_shard
+      APP_NAME: laptop2_shard1_replica
+    entrypoint: ["sh", "/standby-pg.sh"]
+    networks:
+      - frontend_net
+      - backend_net
+
+  db-shard-2:
+    volumes:
+      - pgdata_shard_2:/var/lib/postgresql/data
+      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+    environment:
+      UPSTREAM_HOST: ${SERVER_1_IP}
+      UPSTREAM_PORT: 5434
+      POSTGRES_DB: logistik_shard
+      APP_NAME: laptop2_shard2_replica
+    entrypoint: ["sh", "/standby-pg.sh"]
+    networks:
+      - frontend_net
+      - backend_net
+
+  redis:
+    command:
+      - "redis-server"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+      - "--maxmemory"
+      - "64mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+      - "--replicaof"
+      - "${SERVER_1_IP}"
+      - "6379"
+    networks:
+      - frontend_net
+      - backend_net
+
+  watchdog-failover:
+    image: postgres:16-alpine
+    container_name: lacakin-watchdog-failover
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SERVER_1_IP: ${SERVER_1_IP}
+      POSTGRES_USER: ${POSTGRES_USER:-logistik}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-logistik_dr_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-logistik}
+      CHECK_INTERVAL: 5
+      FAIL_THRESHOLD: 2
+    volumes:
+      - ./failover/watchdog-server2.sh:/watchdog-server2.sh:ro
+    entrypoint: ["sh", "/watchdog-server2.sh"]
+    depends_on:
+      - db-primary
+      - redis
+    networks:
+      - frontend_net
+      - backend_net
+    cpus: 0.25
+    mem_limit: 64m

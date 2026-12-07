@@ -46,12 +46,33 @@ while true; do
                     find "$BACKUP_DIR" -maxdepth 1 -type f \( -name "*.dump" -o -name "*.dump.sha256" \) -mmin +1440 -delete || true
                 fi
 
+                # Backup tiap database shard fisik (db-shard-1 & db-shard-2)
+                for SHARD_IDX in 1 2; do
+                    SHARD_HOST="db-shard-${SHARD_IDX}"
+                    SHARD_FILE="$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump"
+                    if pg_isready -h "$SHARD_HOST" -p 5432 -U "$PG_USER" -d "logistik_shard" >/dev/null 2>&1; then
+                        if pg_dump -h "$SHARD_HOST" -U "$PG_USER" -Fc -Z 6 "logistik_shard" > "${SHARD_FILE}.part"; then
+                            mv "${SHARD_FILE}.part" "$SHARD_FILE"
+                            sha256sum "$SHARD_FILE" > "${SHARD_FILE}.sha256"
+                            echo "[backup] Shard-${SHARD_IDX} dump OK: $SHARD_FILE"
+                        else
+                            rm -f "${SHARD_FILE}.part"
+                        fi
+                    fi
+                done
+
                 # Tier 2 off-site Cloud Sync (2-30 days retention via rclone to Google Drive if configured)
                 if [ -n "$RCLONE_REMOTE" ] && command -v rclone >/dev/null 2>&1; then
                     echo "[backup] Syncing to off-site cloud remote ($RCLONE_REMOTE, retention 2-30 days)..."
-                    rclone copy "$FINAL_FILE" "$RCLONE_REMOTE" >/dev/null 2>&1 || true
-                    rclone copy "$SHA_FILE" "$RCLONE_REMOTE" >/dev/null 2>&1 || true
-                    rclone delete "$RCLONE_REMOTE" --min-age 30d >/dev/null 2>&1 || true
+                    if rclone copy "$FINAL_FILE" "$RCLONE_REMOTE" && rclone copy "$SHA_FILE" "$RCLONE_REMOTE"; then
+                        for SHARD_IDX in 1 2; do
+                            [ -f "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" ] && rclone copy "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" "$RCLONE_REMOTE" || true
+                        done
+                        echo "[backup] Cloud Sync OK: $FINAL_FILE (+ shards) -> $RCLONE_REMOTE"
+                        rclone delete --min-age 30d "$RCLONE_REMOTE" >/dev/null 2>&1 || true
+                    else
+                        echo "[backup] WARNING: Cloud Sync failed for $RCLONE_REMOTE (local backup tetap aman)"
+                    fi
                 fi
             else
                 echo "[backup] ERROR: pg_restore --list validation failed, discarding $PART_FILE"
