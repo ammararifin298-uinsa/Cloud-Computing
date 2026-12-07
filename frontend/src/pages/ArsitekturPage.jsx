@@ -1,22 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  FiActivity,
-  FiCheckCircle,
   FiChevronRight,
-  FiCpu,
-  FiDatabase,
   FiGlobe,
-  FiHardDrive,
   FiHome,
-  FiLayers,
   FiPlay,
   FiRefreshCw,
   FiSearch,
-  FiServer,
-  FiShield,
-  FiTrendingUp,
-  FiZap,
 } from "react-icons/fi";
 
 function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardData = [] }) {
@@ -24,20 +14,20 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
   const s2Count = shardData[1]?.shipments ?? "—";
   return (
     <div
-      className={`rounded-2xl border-2 p-3.5 space-y-2.5 ${
+      className={`rounded-2xl border-2 p-4 space-y-3 ${
         isStandby
-          ? "border-dashed border-amber-300 bg-amber-50/35"
+          ? "border-dashed border-amber-300 bg-amber-50/40"
           : "border-slate-300 bg-white"
       }`}
     >
-      {/* Server Hardware / Engine Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
+      {/* Server Hardware Header */}
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-2.5">
         <div>
-          <div className="text-xs font-extrabold tracking-tight text-slate-900">{title}</div>
-          <div className="text-[10.5px] text-slate-500 leading-snug">{subtitle}</div>
+          <div className="text-sm font-extrabold tracking-tight text-slate-900">{title}</div>
+          <div className="text-[11px] text-slate-500 leading-snug mt-0.5">{subtitle}</div>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${
+          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold border ${
             isStandby
               ? "bg-amber-100 text-amber-800 border-amber-300"
               : "bg-emerald-100 text-emerald-800 border-emerald-300"
@@ -47,206 +37,206 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
         </span>
       </div>
 
-      {/* Tier 1: WAF + Honeypot + Load Balancer */}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2">
-          <div className="text-[10.5px] font-extrabold text-rose-900">WAF + Honeypot Edge</div>
-          <div className="text-[9.5px] text-rose-700 leading-snug mt-0.5">
-            Blokir SQLi/XSS/Scanner (403) · Jebakan /wp-admin & /.env ke honeypot.log · hanya port 80/8000
+      {/* Tier 1: WAF, Honeypot, dan Load Balancer */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5">
+          <div className="text-[11px] font-extrabold text-rose-900">WAF dan Honeypot Edge</div>
+          <div className="text-[10px] text-rose-700 leading-relaxed mt-0.5">
+            Blokir SQLi, XSS, dan Scanner (403) · Jebakan /wp-admin dan /.env ke honeypot.log · Hanya port 8000
           </div>
-          <div className="mt-1 font-mono text-[9px] font-bold text-rose-800">
+          <div className="mt-1.5 font-mono text-[9.5px] font-bold text-rose-800">
             lacakin-lb-1 · 0,50 vCPU · 128 MB
           </div>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2">
-          <div className="text-[10.5px] font-extrabold text-emerald-900">Load Balancer + Failover GW</div>
-          <div className="text-[9.5px] text-emerald-700 leading-snug mt-0.5">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
+          <div className="text-[11px] font-extrabold text-emerald-900">Load Balancer dan Failover</div>
+          <div className="text-[10px] text-emerald-700 leading-relaxed mt-0.5">
             Dynamic DNS round-robin · Rate Limit 429 · Micro-cache 60s · Active Healthcheck
           </div>
-          <div className="mt-1 font-mono text-[9px] font-bold text-emerald-800">
+          <div className="mt-1.5 font-mono text-[9.5px] font-bold text-emerald-800">
             lacakin-lb-2 · 0,50 vCPU · 128 MB
           </div>
         </div>
       </div>
 
-      {/* Tier 2: Edge CDN Distribution + MinIO */}
-      <div className="grid grid-cols-12 gap-2">
-        <div className="col-span-7 rounded-xl border border-teal-200 bg-teal-50/60 p-2">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10.5px] font-extrabold text-teal-900">
-              Edge CDN + React SPA (Worker 1–6)
+      {/* Tier 2: Edge CDN Distribution dan MinIO */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <div className="sm:col-span-7 rounded-xl border border-teal-200 bg-teal-50/60 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold text-teal-900">
+              Multi-Edge CDN dan React SPA (Worker 1–6)
             </span>
-            <span className="font-mono text-[9px] font-bold text-teal-700">scale 2→6</span>
+            <span className="font-mono text-[9.5px] font-bold text-teal-700">scale 2→6</span>
           </div>
-          <div className="grid grid-cols-3 gap-1 mt-1.5">
+          <div className="grid grid-cols-3 gap-1.5 mt-2">
             {["CDN-1", "CDN-2", "CDN-3..6"].map((w, idx) => (
               <div
                 key={w}
-                className={`rounded-lg border px-1.5 py-1 text-center ${
+                className={`rounded-lg border px-2 py-1.5 text-center ${
                   idx < 2
                     ? "border-teal-300 bg-white text-teal-900"
                     : "border-dashed border-teal-200 bg-teal-50/50 text-teal-600"
                 }`}
               >
-                <div className="text-[9.5px] font-extrabold">{w}</div>
-                <div className="font-mono text-[8.5px]">0,5c · 192M</div>
+                <div className="text-[10px] font-extrabold">{w}</div>
+                <div className="font-mono text-[9px]">0,5c · 192M</div>
               </div>
             ))}
           </div>
-          <div className="mt-1 text-[9px] text-teal-700">
-            /assets & /images (7d HIT) · proxy_cache /uploads (MISS→HIT, 128 MB/node)
+          <div className="mt-1.5 text-[10px] text-teal-700">
+            Proxy cache /images dan /uploads langsung dari MinIO S3 (MISS→HIT, 128 MB per node)
           </div>
         </div>
 
-        <div className="col-span-5 rounded-xl border border-amber-200 bg-amber-50/60 p-2 flex flex-col justify-between">
+        <div className="sm:col-span-5 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 flex flex-col justify-between">
           <div>
-            <div className="text-[10.5px] font-extrabold text-amber-900">MinIO Object Storage</div>
-            <div className="text-[9.5px] text-amber-800 leading-snug mt-0.5">
-              Origin khusus 536 foto bukti, avatar & dokumen kurir (bucket lacakin-media)
+            <div className="text-[11px] font-extrabold text-amber-900">MinIO Object Storage S3</div>
+            <div className="text-[10px] text-amber-800 leading-relaxed mt-0.5">
+              Origin seluruh 557 gambar (foto bukti, avatar, dokumen kurir, dan banner UI) pada bucket lacakin-media
             </div>
           </div>
-          <div className="mt-1 font-mono text-[9px] font-bold text-amber-900">
+          <div className="mt-1.5 font-mono text-[9.5px] font-bold text-amber-900">
             lacakin-minio · 0,50 vCPU · 256 MB
           </div>
         </div>
       </div>
 
-      {/* Tier 3: Stateless Login Server + Redis */}
-      <div className="grid grid-cols-12 gap-2">
-        <div className="col-span-7 rounded-xl border border-indigo-200 bg-indigo-50/60 p-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[10.5px] font-extrabold text-indigo-900">
+      {/* Tier 3: Stateless Login Server dan Redis */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <div className="sm:col-span-7 rounded-xl border border-indigo-200 bg-indigo-50/60 p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold text-indigo-900">
               Login Server Stateless (auth 1–10)
             </span>
-            <span className="font-mono text-[9px] font-bold text-indigo-700">scale 2→10</span>
+            <span className="font-mono text-[9.5px] font-bold text-indigo-700">scale 2→10</span>
           </div>
-          <div className="text-[9.5px] text-indigo-800 mt-0.5">
-            JWT HS256 + RBAC 5 Role · Lapor/cek sesi terpusat di Redis sebelum ke DB
+          <div className="text-[10px] text-indigo-800 leading-relaxed mt-0.5">
+            JWT HS256 dan RBAC 5 Role · Memverifikasi sesi terpusat di Redis sebelum ke basis data
           </div>
-          <div className="mt-1 font-mono text-[9px] font-bold text-indigo-900">
-            0,50 vCPU · 256 MB / instance
+          <div className="mt-1.5 font-mono text-[9.5px] font-bold text-indigo-900">
+            0,50 vCPU · 256 MB per instance
           </div>
         </div>
-        <div className="col-span-5 rounded-xl border border-purple-300 bg-purple-50/80 p-2">
-          <div className="text-[10.5px] font-extrabold text-purple-900">
+        <div className="sm:col-span-5 rounded-xl border border-purple-300 bg-purple-50/80 p-2.5">
+          <div className="text-[11px] font-extrabold text-purple-900">
             {isStandby ? "Redis REPLICA" : "Redis PRIMARY"}
           </div>
-          <div className="text-[9.5px] text-purple-800 leading-snug mt-0.5">
-            Sesi login (lacakin:sess:*) + cache referensi · RAM-only LRU (Non-Finansial)
+          <div className="text-[10px] text-purple-800 leading-relaxed mt-0.5">
+            Sesi login (lacakin:sess:*) dan cache referensi · RAM-only LRU (Non-Finansial)
           </div>
-          <div className="mt-1 font-mono text-[9px] font-bold text-purple-900">
+          <div className="mt-1.5 font-mono text-[9.5px] font-bold text-purple-900">
             0,25 vCPU · 96 MB (64M LRU)
           </div>
         </div>
       </div>
 
-      {/* Tier 4: Backend Microservices (Tracking 1-10 + Media 1-10) */}
-      <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-2 space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[10.5px] font-extrabold text-blue-950">
-            BACKEND MICROSERVICES · tracking-service (1–10) & media-service (1–10)
+      {/* Tier 4: Backend Microservices */}
+      <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="text-[11px] font-extrabold text-blue-950">
+            BACKEND MICROSERVICES · tracking-service (1–10) dan media-service (1–10)
           </span>
-          <span className="font-mono text-[9px] font-bold text-blue-700">autoscale CPU &gt;65%</span>
+          <span className="font-mono text-[9.5px] font-bold text-blue-700">autoscale CPU &gt; 65%</span>
         </div>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
           {[1, 2, 3, 4, "5..10"].map((n, idx) => (
             <div
               key={`tr-${n}`}
-              className={`rounded-lg border px-1 py-1 text-center ${
+              className={`rounded-lg border px-1.5 py-1 text-center ${
                 idx < 2
                   ? "border-blue-300 bg-white text-blue-950"
                   : "border-dashed border-blue-200 bg-blue-50/40 text-blue-600"
               }`}
             >
-              <div className="text-[9px] font-extrabold">Track {n}</div>
-              <div className="font-mono text-[8px]">0,75c·256M</div>
+              <div className="text-[9.5px] font-extrabold">Track {n}</div>
+              <div className="font-mono text-[8.5px]">0,75c · 256M</div>
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
           {[1, 2, 3, 4, "5..10"].map((n, idx) => (
             <div
               key={`md-${n}`}
-              className={`rounded-lg border px-1 py-1 text-center ${
+              className={`rounded-lg border px-1.5 py-1 text-center ${
                 idx < 2
                   ? "border-sky-300 bg-white text-sky-950"
                   : "border-dashed border-sky-200 bg-sky-50/40 text-sky-600"
               }`}
             >
-              <div className="text-[9px] font-extrabold">Media {n}</div>
-              <div className="font-mono text-[8px]">0,50c·256M</div>
+              <div className="text-[9.5px] font-extrabold">Media {n}</div>
+              <div className="font-mono text-[8.5px]">0,50c · 256M</div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Tier 5: Pooler + Read Balancer + Shard Router */}
-      <div className="rounded-xl border border-slate-300 bg-slate-100/80 p-2">
-        <div className="text-[10.5px] font-extrabold text-slate-900">
-          Connection Pooler (PgBouncer RW/RO) + HAProxy Read + Shard Router Otomatis
+      {/* Tier 5: Pooler, Read Balancer, dan Shard Router */}
+      <div className="rounded-xl border border-slate-300 bg-slate-100/80 p-2.5">
+        <div className="text-[11px] font-extrabold text-slate-900">
+          Connection Pooler (PgBouncer RW dan RO), HAProxy Read, dan Shard Router Otomatis
         </div>
-        <div className="text-[9.5px] text-slate-600 mt-0.5">
-          PgBouncer RW/RO (2× 0,35c · 96M) + HAProxy L4 (0,25c · 64M) · PostgreSQL 16 Declarative{" "}
-          <code className="font-mono font-bold text-slate-800">PARTITION BY HASH(code)</code> +{" "}
-          <code className="font-mono font-bold text-slate-800">postgres_fdw</code> → pilih Shard otomatis
+        <div className="text-[10px] text-slate-600 leading-relaxed mt-0.5">
+          PgBouncer RW dan RO (2× 0,35c · 96M) + HAProxy L4 (0,25c · 64M) · PostgreSQL 16 Declarative{" "}
+          <code className="font-mono font-bold text-slate-800">PARTITION BY HASH(code)</code> dengan{" "}
+          <code className="font-mono font-bold text-slate-800">postgres_fdw</code> memilih shard otomatis
         </div>
       </div>
 
-      {/* Tier 6: Database Primary/Replicas + Horizontal Shards */}
-      <div className="grid grid-cols-3 gap-1.5">
-        <div className="rounded-xl border border-violet-300 bg-violet-50/70 p-2">
-          <div className="text-[10px] font-extrabold text-violet-950">
+      {/* Tier 6: Database Primary, Read Replicas, dan Horizontal Shards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="rounded-xl border border-violet-300 bg-violet-50/70 p-2.5">
+          <div className="text-[10.5px] font-extrabold text-violet-950">
             {isStandby ? "DB Coord REPLICA" : "DB Coord PRIMARY"}
           </div>
-          <div className="text-[9px] text-violet-800 mt-0.5">
-            ACID + 2..20 Read Replica (RPO=0 Sync WAL)
+          <div className="text-[9.5px] text-violet-800 mt-0.5">
+            ACID + 2..20 Read Replica (Sync WAL RPO=0)
           </div>
-          <div className="mt-1 font-mono text-[8.5px] font-bold text-violet-900">
+          <div className="mt-1 font-mono text-[9px] font-bold text-violet-900">
             0,75c · 256M (+2×256M RO)
           </div>
         </div>
-        <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2">
-          <div className="text-[10px] font-extrabold text-fuchsia-950">
+        <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2.5">
+          <div className="text-[10.5px] font-extrabold text-fuchsia-950">
             {isStandby ? "Shard 1 REPLICA" : "Shard 1 PRIMARY"}
           </div>
-          <div className="text-[9px] text-fuchsia-800 mt-0.5">
+          <div className="text-[9.5px] text-fuchsia-800 mt-0.5">
             HASH Mod 2 Rem 0 ({s1Count} resi)
           </div>
-          <div className="mt-1 font-mono text-[8.5px] font-bold text-fuchsia-900">
+          <div className="mt-1 font-mono text-[9px] font-bold text-fuchsia-900">
             db-shard-1 · 0,40c · 160M
           </div>
         </div>
-        <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2">
-          <div className="text-[10px] font-extrabold text-fuchsia-950">
+        <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2.5">
+          <div className="text-[10.5px] font-extrabold text-fuchsia-950">
             {isStandby ? "Shard 2 REPLICA" : "Shard 2 PRIMARY"}
           </div>
-          <div className="text-[9px] text-fuchsia-800 mt-0.5">
+          <div className="text-[9.5px] text-fuchsia-800 mt-0.5">
             HASH Mod 2 Rem 1 ({s2Count} resi)
           </div>
-          <div className="mt-1 font-mono text-[8.5px] font-bold text-fuchsia-900">
+          <div className="mt-1 font-mono text-[9px] font-bold text-fuchsia-900">
             db-shard-2 · 0,40c · 160M
           </div>
         </div>
       </div>
 
       {/* Tier 7: Operational Bottom Trio */}
-      <div className="grid grid-cols-3 gap-1.5 pt-0.5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
-          <div className="text-[9.5px] font-extrabold text-slate-800">Monitoring & Scale</div>
-          <div className="text-[8.5px] text-slate-600 mt-0.5">
-            Prometheus /metrics + autoscaler.ps1 (5s)
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+          <div className="text-[10px] font-extrabold text-slate-800">Monitoring dan Scale</div>
+          <div className="text-[9.5px] text-slate-600 mt-0.5">
+            Prometheus /metrics dan autoscaler.ps1 (5s)
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
-          <div className="text-[9.5px] font-extrabold text-slate-800">Backup Berkala</div>
-          <div className="text-[8.5px] text-slate-600 mt-0.5">
-            pg_dump tiap shard (15m) + GDrive 30h (0,5c·256M)
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+          <div className="text-[10px] font-extrabold text-slate-800">Backup Berkala</div>
+          <div className="text-[9.5px] text-slate-600 mt-0.5">
+            pg_dump tiap shard (15m) + GDrive 30h (0,5c · 256M)
           </div>
         </div>
-        <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-2">
-          <div className="text-[9.5px] font-extrabold text-amber-950">Watchdog Failover</div>
-          <div className="text-[8.5px] text-amber-800 mt-0.5">
-            Cek Server 1 tiap 5s · Auto-promote (0,25c·64M)
+        <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-2.5">
+          <div className="text-[10px] font-extrabold text-amber-950">Watchdog Failover</div>
+          <div className="text-[9.5px] text-amber-800 mt-0.5">
+            Cek Server 1 tiap 5s · Auto-promote (0,25c · 64M)
           </div>
         </div>
       </div>
@@ -348,11 +338,12 @@ export default function ArsitekturPage() {
   const totalSharded = cluster?.sharding?.total_shipments || 0;
   const distinctAuthNodes = [...new Set(authProbes.map((p) => p.appNode))];
   const distinctCdnEdges = [...new Set(cdnProbes.map((p) => p.edgeNode))];
+  const isFullBlueprint = viewMode === "blueprint";
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-5 space-y-5">
       {/* HEADER + MODE SWITCHER */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             <Link to="/" className="hover:text-blue-600 no-underline text-slate-500">
@@ -364,10 +355,10 @@ export default function ArsitekturPage() {
             <span className="font-bold text-slate-800">Desain vs Implementasi Live</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-            LACAKIN · Arsitektur Final On-Premise & Verifikasi 5 Pilar Cloud
+            LACAKIN · Arsitektur Final On-Premise dan Verifikasi 5 Pilar Cloud
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Perbandingan langsung desain arsitektur 2-Server (Docker Compose HA/DR) bersebelahan dengan telemetri dan pengujian kontainer nyata.
+            Perbandingan langsung desain arsitektur 2-Server (Docker Compose HA dan DR) bersebelahan dengan telemetri dan pengujian kontainer nyata.
           </p>
         </div>
 
@@ -407,7 +398,7 @@ export default function ArsitekturPage() {
 
       {/* MAIN GRID: LEFT = ARCHITECTURE DESIGN BLUEPRINT, RIGHT = LIVE IMPLEMENTATION */}
       <div
-        className={`grid gap-5 ${
+        className={`grid gap-5 items-start ${
           viewMode === "split" ? "grid-cols-1 xl:grid-cols-12" : "grid-cols-1"
         }`}
       >
@@ -429,17 +420,17 @@ export default function ArsitekturPage() {
               </div>
               <div className="text-[11px] text-slate-600 font-semibold bg-white border border-slate-200 rounded-xl px-3 py-1.5">
                 Batas kontainer dasar: <strong>21 kontainer</strong> · Maks <strong>8,25 vCPU</strong> ·{" "}
-                <strong>3,45 GB RAM</strong> / server
+                <strong>3,45 GB RAM</strong> per server
               </div>
             </div>
 
             {/* Legend Bar */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl bg-white border border-slate-200 px-3.5 py-2 text-[11px] font-semibold text-slate-700">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl bg-white border border-slate-200 px-3.5 py-2.5 text-[11px] font-semibold text-slate-700">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-5 bg-slate-800 inline-block" /> alur request / transaksi
+                <span className="h-0.5 w-5 bg-slate-800 inline-block" /> alur request dan transaksi
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-5 bg-teal-600 inline-block" /> aset statis & media (CDN → MinIO)
+                <span className="h-0.5 w-5 bg-teal-600 inline-block" /> aset statis dan media (CDN → MinIO)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-0.5 w-5 border-t-2 border-dashed border-purple-600 inline-block" /> replikasi sinkron Server 1 → Server 2 (LAN RPO=0)
@@ -450,29 +441,35 @@ export default function ArsitekturPage() {
             </div>
 
             {/* Single Entry Point Top Box */}
-            <div className="mx-auto max-w-xl space-y-2 text-center">
-              <div className="rounded-2xl border border-sky-300 bg-sky-50 px-4 py-2 shadow-2xs">
+            <div className="mx-auto max-w-2xl space-y-2 text-center">
+              <div className="rounded-2xl border border-sky-300 bg-sky-50 px-4 py-2.5 shadow-2xs">
                 <div className="text-xs font-extrabold text-sky-950">
-                  Pengguna · Browser (Publik & Pegawai 5 Role)
+                  Pengguna · Browser (Publik dan Pegawai 5 Role)
                 </div>
-                <div className="text-[10.5px] text-sky-800">
+                <div className="text-[10.5px] text-sky-800 mt-0.5">
                   login · cek tarif · buat pesanan · lacak resi · scan barcode · unggah foto bukti · laporan
                 </div>
               </div>
-              <div className="text-[11px] font-extrabold text-slate-500">↓ HTTPS / HTTP (:8000 / :8001)</div>
-              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2 shadow-2xs">
+              <div className="text-[11px] font-extrabold text-slate-500">↓ HTTP atau HTTPS (Port 8000 Utama · Port 8001 Failover)</div>
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 shadow-2xs">
                 <div className="text-xs font-extrabold text-emerald-950">
-                  Titik Masuk Tunggal · DNS lacakin.lokal → IP Virtual / Gateway Failover
+                  Titik Masuk Tunggal · DNS lacakin.lokal → IP Virtual atau Gateway Failover
                 </div>
-                <div className="text-[10.5px] text-emerald-800">
-                  Menunjuk ke Server 1 (aktif); saat Server 1 mati otomatis dialihkan ke Server 2 · Hanya WAF/LB membuka port keluar
+                <div className="text-[10.5px] text-emerald-800 mt-0.5">
+                  Menunjuk ke Server 1 (aktif); saat Server 1 mati otomatis dialihkan ke Server 2 · Hanya WAF dan LB membuka port keluar
                 </div>
               </div>
             </div>
 
             {/* Server 1 + LAN Replication Bridge + Server 2 */}
-            <div className="grid grid-cols-1 lg:grid-cols-11 gap-2.5 items-stretch">
-              <div className="lg:col-span-5">
+            <div
+              className={
+                isFullBlueprint
+                  ? "grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch"
+                  : "space-y-3"
+              }
+            >
+              <div className={isFullBlueprint ? "lg:col-span-5" : ""}>
                 <ServerBlueprintCard
                   title="SERVER 1 · UTAMA (Aktif)"
                   subtitle="Laptop 1 · Docker Compose (name: lacakin) · Jalur Utama"
@@ -482,31 +479,43 @@ export default function ArsitekturPage() {
                 />
               </div>
 
-              {/* Center LAN Cable Replication Column */}
-              <div className="lg:col-span-1 flex lg:flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-purple-300 bg-purple-50/50 p-2 text-center">
+              {/* LAN Cable Replication Bridge */}
+              <div
+                className={
+                  isFullBlueprint
+                    ? "lg:col-span-1 flex lg:flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-purple-300 bg-purple-50/50 p-2.5 text-center"
+                    : "rounded-2xl border border-dashed border-purple-300 bg-purple-50/60 p-3 space-y-2 text-center"
+                }
+              >
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-purple-900">
-                  Kabel LAN / Wi-Fi Antar Server
+                  Jalur Replikasi Kabel LAN atau Wi-Fi Antar Server (RPO = 0)
                 </div>
-                <div className="space-y-1.5 text-[9px] font-bold text-purple-800">
-                  <div className="rounded-lg bg-white border border-purple-200 px-1.5 py-1">
+                <div
+                  className={
+                    isFullBlueprint
+                      ? "space-y-1.5 text-[9.5px] font-bold text-purple-800 w-full"
+                      : "flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold text-purple-800"
+                  }
+                >
+                  <div className="rounded-lg bg-white border border-purple-200 px-2 py-1">
                     ⇄ Replikasi Redis (Sesi)
                   </div>
-                  <div className="rounded-lg bg-white border border-purple-200 px-1.5 py-1">
-                    ⇄ Sync WAL DB Primary (RPO=0)
+                  <div className="rounded-lg bg-white border border-purple-200 px-2 py-1">
+                    ⇄ Sync WAL DB Primary
                   </div>
-                  <div className="rounded-lg bg-white border border-purple-200 px-1.5 py-1">
-                    ⇄ Sync WAL Shard 1 & 2
+                  <div className="rounded-lg bg-white border border-purple-200 px-2 py-1">
+                    ⇄ Sync WAL Shard 1 dan 2
                   </div>
-                  <div className="rounded-lg bg-white border border-purple-200 px-1.5 py-1">
+                  <div className="rounded-lg bg-white border border-purple-200 px-2 py-1">
                     ⇄ Mirror Foto MinIO
                   </div>
-                  <div className="rounded-lg bg-rose-50 border border-rose-200 px-1.5 py-1 text-rose-800">
+                  <div className="rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-rose-800">
                     ⚡ Watchdog Ping 5s
                   </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-5">
+              <div className={isFullBlueprint ? "lg:col-span-5" : ""}>
                 <ServerBlueprintCard
                   title="SERVER 2 · CADANGAN (Siaga)"
                   subtitle="Laptop 2 · Salinan Lengkap Server 1 (docker-compose.laptop-b.yml)"
@@ -517,35 +526,35 @@ export default function ArsitekturPage() {
               </div>
             </div>
 
-            {/* 9-Step Request & Failover Flow Box */}
+            {/* 9-Step Request and Failover Flow Box */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2">
-                Alur Request, Sharding, & Failover Tanpa Kehilangan Data (1–9)
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+                Alur Request, Sharding Otomatis, dan Failover Tanpa Kehilangan Data (1–9)
               </div>
-              <ol className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-1.5 text-[11px] text-slate-700 list-decimal list-inside">
+              <ol className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-[11px] text-slate-700 list-decimal list-inside leading-relaxed">
                 <li>Pengguna mengakses <strong>lacakin.lokal (:8000)</strong> → mengarah ke <strong>Server 1 (Aktif)</strong>.</li>
-                <li><strong>WAF + Honeypot</strong> menyaring SQLi/XSS/scanner (403) & menjebak akses ilegal ke <code>honeypot.log</code>.</li>
-                <li><strong>Load Balancer</strong> membagi beban secara merata ke replika Front-End CDN & Microservices.</li>
-                <li>Setiap request terautentikasi memverifikasi token/sesi ke <strong>Login Server + Redis</strong> (stateless lintas node).</li>
-                <li>Aset statis (<code>/assets</code>, <code>/images</code>) & foto bukti (<code>/uploads</code> dari MinIO) disajikan oleh <strong>Multi-Edge CDN</strong> (<code>MISS → HIT</code>).</li>
-                <li>Request <code>tracking-service</code> mengecek <strong>Redis RAM Cache</strong> dulu; transaksi uang/order wajib langsung ke PostgreSQL (ACID).</li>
-                <li>Koneksi DB dikelola <strong>PgBouncer RW/RO + HAProxy</strong>, lalu <strong>PostgreSQL HASH Shard Router</strong> memecah data otomatis ke <code>db-shard-1</code> & <code>db-shard-2</code>.</li>
-                <li><strong>DB Primary, Shard 1–2, Redis, dan MinIO</strong> direplikasi terus-menerus ke <strong>Server 2</strong> via LAN (<code>synchronous_commit = on</code>, <strong>RPO = 0</strong>).</li>
-                <li>Saat <strong>Server 1 mati</strong>, <strong>Watchdog Server 2</strong> (cek tiap 5 detik) otomatis menjalankan <code>pg_promote()</code> & <code>REPLICAOF NO ONE</code> tanpa kehilangan data maupun sesi login.</li>
+                <li><strong>WAF dan Honeypot</strong> menyaring SQLi, XSS, atau scanner (403) dan menjebak akses ilegal ke <code>honeypot.log</code>.</li>
+                <li><strong>Load Balancer</strong> membagi beban secara merata ke replika Multi-Edge CDN dan Microservices.</li>
+                <li>Setiap request terautentikasi memverifikasi token dan sesi ke <strong>Login Server dan Redis</strong> (stateless lintas node).</li>
+                <li>Gambar UI (<code>/images</code>) dan foto bukti (<code>/uploads</code>) disajikan oleh <strong>Multi-Edge CDN</strong> dari <strong>MinIO S3</strong> (<code>MISS → HIT</code>).</li>
+                <li>Request <code>tracking-service</code> mengecek <strong>Redis RAM Cache</strong> dulu; transaksi uang dan order wajib langsung ke PostgreSQL (ACID).</li>
+                <li>Koneksi DB dikelola <strong>PgBouncer dan HAProxy</strong>, lalu <strong>PostgreSQL HASH Shard Router</strong> memecah data otomatis ke <code>db-shard-1</code> dan <code>db-shard-2</code>.</li>
+                <li><strong>DB Primary, Shard 1 dan 2, Redis, serta MinIO</strong> direplikasi terus-menerus ke <strong>Server 2</strong> via LAN (<code>synchronous_commit = on</code>, <strong>RPO = 0</strong>).</li>
+                <li>Saat <strong>Server 1 mati</strong>, <strong>Watchdog Server 2</strong> (cek tiap 5 detik) otomatis menjalankan <code>pg_promote()</code> dan <code>REPLICAOF NO ONE</code> tanpa kehilangan data maupun sesi login.</li>
               </ol>
             </div>
           </div>
         )}
 
-        {/* ================= RIGHT: LIVE IMPLEMENTATION & 5 PILLARS VERIFICATION ================= */}
+        {/* ================= RIGHT: LIVE IMPLEMENTATION AND 5 PILLARS VERIFICATION ================= */}
         {viewMode !== "blueprint" && (
           <div
             className={`${
-              viewMode === "split" ? "xl:col-span-5" : "col-span-1"
+              viewMode === "split" ? "xl:col-span-5 xl:sticky xl:top-20" : "col-span-1"
             } space-y-4`}
           >
             <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
                   <span className="inline-block rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider">
                     Sisi Kanan · Implementasi Nyata (Live)
@@ -562,17 +571,17 @@ export default function ArsitekturPage() {
               {/* 1. LOGIN MULTI SERVER */}
               <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-start gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
                       1
                     </span>
                     <div>
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                        Login Multi-Server (Stateless JWT + Redis Session)
+                        Login Multi-Server (Stateless JWT dan Redis Session)
                       </div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
                         Redis: <strong>{cluster?.redis?.status || "ONLINE"}</strong> · Sesi{" "}
-                        <code>lacakin:sess:&lt;uid&gt;</code> dipakai bersama oleh seluruh replika auth & tracking.
+                        <code>lacakin:sess:&lt;uid&gt;</code> dipakai bersama oleh seluruh replika auth dan tracking.
                       </div>
                     </div>
                   </div>
@@ -591,7 +600,7 @@ export default function ArsitekturPage() {
                   <div className="space-y-1.5 pt-1">
                     <div className="text-[11px] font-bold text-indigo-900">
                       Terdistribusi ke {distinctAuthNodes.length} kontainer auth berbeda:{" "}
-                      <span className="font-mono">{distinctAuthNodes.join(" , ")}</span>
+                      <span className="font-mono">{distinctAuthNodes.join(", ")}</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                       {authProbes.map((p) => (
@@ -609,17 +618,17 @@ export default function ArsitekturPage() {
               </div>
 
               {/* 2. AUTO SCALE */}
-              <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white text-xs font-extrabold">
                       2
                     </span>
                     <div>
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                        Horizontal Auto-Scale (App, CDN, & DB Replica)
+                        Horizontal Auto-Scale (App, CDN, dan DB Replica)
                       </div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
                         <code>loadtest/autoscaler.ps1</code> memantau <code>docker stats</code> tiap 5 detik (Scale-Up CPU &gt; 65%, Scale-Down &lt; 20%).
                       </div>
                     </div>
@@ -647,16 +656,16 @@ export default function ArsitekturPage() {
               {/* 3. CDN DISTRIBUTION */}
               <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-start gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white text-xs font-extrabold">
                       3
                     </span>
                     <div>
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                        CDN Distribution (Multi-Edge PoP + MinIO Cache)
+                        CDN Distribution (Multi-Edge PoP dan MinIO Object Storage)
                       </div>
-                      <div className="text-[11px] text-slate-600">
-                        2+ node <code>lacakin-cdn</code> mandiri dengan cache terpisah & header <code>X-CDN-Edge</code>.
+                      <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                        2 node <code>lacakin-cdn</code> mandiri mengambil gambar dari MinIO S3 (<code>X-Origin-Storage: minio-s3</code>).
                       </div>
                     </div>
                   </div>
@@ -698,17 +707,17 @@ export default function ArsitekturPage() {
 
               {/* 4. SHARDING DATABASE OTOMATIS */}
               <div className="rounded-2xl border border-fuchsia-200 bg-fuchsia-50/40 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-fuchsia-600 text-white text-xs font-extrabold">
                       4
                     </span>
                     <div>
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                        Sharding Database Otomatis (PostgreSQL HASH + FDW)
+                        Sharding Database Otomatis (PostgreSQL HASH dan FDW)
                       </div>
-                      <div className="text-[11px] text-slate-600">
-                        Total terdistribusi otomatis: <strong>{totalSharded} resi</strong> &{" "}
+                      <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                        Total terdistribusi otomatis: <strong>{totalSharded} resi</strong> dan{" "}
                         <strong>{cluster?.sharding?.total_events || 0} event</strong> di 2 kontainer DB shard fisik.
                       </div>
                     </div>
@@ -798,8 +807,8 @@ export default function ArsitekturPage() {
 
               {/* 5. FAILOVER 2 LAPTOP RPO = 0 */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
                       5
                     </span>
@@ -807,7 +816,7 @@ export default function ArsitekturPage() {
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900">
                         Failover 2 Laptop Tanpa Kehilangan Data (RPO = 0)
                       </div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
                         <code>synchronous_commit = {cluster?.replication?.synchronous_commit || "on"}</code> ·{" "}
                         Standby tersambung: <strong>{cluster?.replication?.standby_count ?? 0} node</strong> · Watchdog 5s
                       </div>
@@ -859,10 +868,10 @@ export default function ArsitekturPage() {
                   </div>
                 )}
 
-                <div className="rounded-xl bg-slate-900 text-slate-100 p-2.5 font-mono text-[10px] space-y-1">
+                <div className="rounded-xl bg-slate-900 text-slate-100 p-2.5 font-mono text-[10px] space-y-1 overflow-x-auto">
                   <div className="text-emerald-400 font-bold"># Laptop 1 (Server Utama Aktif):</div>
                   <div>docker compose -f docker-compose.yml -f docker-compose.laptop-a.yml up -d</div>
-                  <div className="text-amber-300 font-bold pt-1"># Laptop 2 (Server Cadangan Siaga + Watchdog 5s):</div>
+                  <div className="text-amber-300 font-bold pt-1"># Laptop 2 (Server Cadangan Siaga dengan Watchdog 5s):</div>
                   <div>$env:SERVER_1_IP=&quot;192.168.1.X&quot;; docker compose -f docker-compose.yml -f docker-compose.laptop-b.yml up -d</div>
                 </div>
               </div>

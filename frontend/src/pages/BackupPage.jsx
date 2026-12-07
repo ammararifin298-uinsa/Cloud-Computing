@@ -89,7 +89,7 @@ export default function BackupPage() {
               className="inline-flex min-h-[40px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs font-bold text-white shadow-xs no-underline"
             >
               <FiLayers className="h-3.5 w-3.5" />
-              <span>Desain & Klaster Live</span>
+              <span>Desain dan Klaster Live</span>
             </Link>
             <button
               type="button"

@@ -27,12 +27,22 @@ if (-not $rcloneExe) {
     }
 }
 
+$env:HTTP_PROXY = ""
+$env:HTTPS_PROXY = ""
+$env:NO_PROXY = "127.0.0.1,localhost"
+
 Write-Host "[2/4] Membuka browser untuk login Google Drive (pilih akun ammar.arifin298@gmail.com)..." -ForegroundColor Yellow
 Write-Host "      Klik 'Allow / Izinkan' di browser, lalu tunggu proses ini selesai otomatis." -ForegroundColor Gray
 
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-$output = & $rcloneExe authorize "drive" 2>&1 | Out-String
+$rcloneLines = @()
+& $rcloneExe authorize "drive" 2>&1 | ForEach-Object {
+    $line = $_.ToString()
+    Write-Host $line
+    $rcloneLines += $line
+}
+$output = $rcloneLines -join "`n"
 $ErrorActionPreference = $prevEap
 
 if ($output -match '(\{"access_token":.+?\})') {
