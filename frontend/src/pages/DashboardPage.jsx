@@ -495,8 +495,8 @@ export default function DashboardPage() {
                 Distribusi Status
               </div>
 
-              <div className="flex items-center gap-4 my-auto">
-                <div className="relative h-[118px] w-[118px] shrink-0">
+              <div className="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row items-center gap-3.5 my-auto">
+                <div className="relative h-[104px] w-[104px] shrink-0">
                   <svg viewBox="0 0 42 42" className="h-full w-full -rotate-90">
                     <circle cx="21" cy="21" r={r} fill="none" stroke="#f1f5f9" strokeWidth="5.5" />
                     {donutArcs.map((seg) => (
@@ -519,16 +519,16 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 space-y-2 text-xs">
+                <div className="w-full flex-1 min-w-0 space-y-2 text-xs">
                   {stats.groups.map((g) => {
                     const pct = stats.total ? ((g.value / stats.total) * 100).toFixed(1) : "0.0";
                     return (
-                      <div key={g.key} className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-slate-600 font-semibold truncate">
+                      <div key={g.key} className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 text-slate-600 font-semibold whitespace-nowrap">
                           <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: g.color }} />
                           {g.key}
                         </span>
-                        <span className="font-bold text-slate-900">{pct}%</span>
+                        <span className="font-bold text-slate-900 shrink-0">{pct}%</span>
                       </div>
                     );
                   })}
@@ -626,7 +626,7 @@ export default function DashboardPage() {
                     <StatusBadge status={s.current_status} />
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-slate-700 line-clamp-1">
+                <div className="text-xs font-semibold text-slate-700 leading-snug">
                   {s.current_location || "-"}
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
@@ -644,44 +644,52 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Desktop & Tablet Table (md+) — kompak agar 5 kolom muat tanpa kepotong */}
-          <div className="hidden md:block table-wrap overflow-x-auto">
+          {/* Desktop & Tablet Table (md+) — 4 kolom lega, tanpa truncate & tanpa scrollbar */}
+          <div className="hidden md:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
                   <th className="py-3 pl-4 pr-2 whitespace-nowrap">No. Resi</th>
                   <th className="py-3 px-2">Lokasi Terkini</th>
-                  <th className="py-3 px-2 whitespace-nowrap">Layanan</th>
                   <th className="py-3 px-2 whitespace-nowrap">Status</th>
-                  <th className="py-3 pl-2 pr-4 whitespace-nowrap text-right">Waktu Update</th>
+                  <th className="py-3 pl-2 pr-4 whitespace-nowrap text-right">Update</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {shipments.slice(0, 6).map((s) => (
-                  <tr key={s.code} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 pl-4 pr-2 whitespace-nowrap">
-                      <Link
-                        to={`/lacak?code=${encodeURIComponent(s.code)}`}
-                        className="inline-block rounded-lg bg-blue-50 px-2 py-1 mono text-[11px] font-bold text-blue-700 hover:bg-blue-100 no-underline whitespace-nowrap"
-                      >
-                        {s.code}
-                      </Link>
-                    </td>
-                    <td className="py-3 px-2 font-semibold text-slate-700 max-w-[145px] xl:max-w-[165px] truncate" title={s.current_location}>
-                      {s.current_location}
-                    </td>
-                    <td className="py-3 px-2 whitespace-nowrap">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
-                        {s.service_code || "REG"}
-                      </span>
-                    </td>
-                    <td className="py-3 px-2 whitespace-nowrap"><StatusBadge status={s.current_status} /></td>
-                    <td className="py-3 pl-2 pr-4 text-[11px] text-slate-500 whitespace-nowrap text-right">{formatDateTime(s.updated_at)}</td>
-                  </tr>
-                ))}
+                {shipments.slice(0, 6).map((s) => {
+                  const dt = formatDateTime(s.updated_at);
+                  const [datePart, timePart] = dt.includes(",") ? dt.split(",") : [dt, ""];
+                  return (
+                    <tr key={s.code} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 pl-4 pr-2 whitespace-nowrap align-middle">
+                        <div className="flex flex-col items-start gap-1">
+                          <Link
+                            to={`/lacak?code=${encodeURIComponent(s.code)}`}
+                            className="inline-block rounded-lg bg-blue-50 px-2 py-0.5 mono text-[11px] font-bold text-blue-700 hover:bg-blue-100 no-underline whitespace-nowrap"
+                          >
+                            {s.code}
+                          </Link>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                            {s.service_code || "REG"}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 font-semibold text-slate-700 leading-snug align-middle">
+                        {s.current_location || "-"}
+                      </td>
+                      <td className="py-3 px-2 whitespace-nowrap align-middle">
+                        <StatusBadge status={s.current_status} />
+                      </td>
+                      <td className="py-3 pl-2 pr-4 text-[11px] text-slate-500 whitespace-nowrap text-right align-middle">
+                        <div className="font-semibold text-slate-600">{datePart}</div>
+                        {timePart && <div className="text-[10.5px] text-slate-400">{timePart.trim()}</div>}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {shipments.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-10 text-center text-xs text-slate-400">
+                    <td colSpan={4} className="py-10 text-center text-xs text-slate-400">
                       Belum ada data pengiriman.
                     </td>
                   </tr>
