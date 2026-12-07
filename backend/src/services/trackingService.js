@@ -642,7 +642,7 @@ export class TrackingService {
       }
 
       const shipRes = await client.query(
-        `SELECT v.*, s.channel, s.payment_status, s.total_cost, s.sender_phone, s.receiver_phone
+        `SELECT v.*, s.channel, s.payment_status, s.total_cost, s.weight_kg, s.chargeable_weight_kg, s.sender_phone, s.receiver_phone
          FROM public_tracking_view v
          JOIN shipments s ON s.code = v.code
          WHERE v.code = $1`,

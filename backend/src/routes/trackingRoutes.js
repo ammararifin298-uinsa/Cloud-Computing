@@ -91,21 +91,49 @@ export function createTrackingRouter() {
              ORDER BY sync_state DESC, application_name ASC`
           );
 
-          let shardStats = null;
+          let shardList = [];
+          let totalShardedShipments = 0;
+          let totalShardedEvents = 0;
           let shardLookup = null;
           try {
-            const sRes = await client.query(
-              `SELECT
-                 (SELECT count(*)::int FROM sharded_shipments_p0) AS s1_shipments,
-                 (SELECT count(*)::int FROM sharded_shipments_p1) AS s2_shipments,
-                 (SELECT count(*)::int FROM sharded_tracking_events_p0) AS s1_events,
-                 (SELECT count(*)::int FROM sharded_tracking_events_p1) AS s2_events,
-                 (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p0 ORDER BY created_at DESC LIMIT 4) t0) AS s1_samples,
-                 (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM sharded_shipments_p1 ORDER BY created_at DESC LIMIT 4) t1) AS s2_samples`
+            // Dynamically discover all active HASH partitions (supports 2..5+ shards after expand-shards.ps1!)
+            const partsRes = await client.query(
+              `SELECT c.relname AS part_name
+               FROM pg_inherits i
+               JOIN pg_class p ON p.oid = i.inhparent
+               JOIN pg_class c ON c.oid = i.inhrelid
+               WHERE p.relname = 'sharded_shipments'
+               ORDER BY c.relname ASC`
             );
-            shardStats = sRes.rows[0];
+            const modulus = partsRes.rows.length;
+            for (const row of partsRes.rows) {
+              const partName = row.part_name; // e.g. sharded_shipments_p0
+              const match = partName.match(/_p(\d+)$/);
+              if (!match) continue;
+              const rem = Number(match[1]);
+              const shardNum = rem + 1;
+              const evPartName = `sharded_tracking_events_p${rem}`;
 
-            if (lookupCode) {
+              const cntRes = await client.query(
+                `SELECT
+                   (SELECT count(*)::int FROM ${partName}) AS shipments,
+                   (SELECT count(*)::int FROM ${evPartName}) AS events,
+                   (SELECT COALESCE(json_agg(code), '[]'::json) FROM (SELECT code FROM ${partName} ORDER BY created_at DESC LIMIT 4) t) AS samples`
+              );
+              const s = cntRes.rows[0];
+              totalShardedShipments += s.shipments;
+              totalShardedEvents += s.events;
+              shardList.push({
+                id: shardNum,
+                container: `lacakin-db-shard-${shardNum}`,
+                rule: `MODULUS ${modulus}, REMAINDER ${rem}`,
+                shipments: s.shipments,
+                events: s.events,
+                samples: s.samples || [],
+              });
+            }
+
+            if (lookupCode && modulus > 0) {
               const lk = await client.query(
                 `SELECT tableoid::regclass::text AS partition_table, code, service_code, current_status, total_cost
                  FROM sharded_shipments
@@ -115,7 +143,9 @@ export function createTrackingRouter() {
               );
               if (lk.rows[0]) {
                 const row = lk.rows[0];
-                const isShard1 = row.partition_table.endsWith("_p0");
+                const m = row.partition_table.match(/_p(\d+)$/);
+                const rem = m ? Number(m[1]) : 0;
+                const shardNum = rem + 1;
                 shardLookup = {
                   found: true,
                   code: row.code,
@@ -123,8 +153,8 @@ export function createTrackingRouter() {
                   current_status: row.current_status,
                   total_cost: row.total_cost,
                   partition_table: row.partition_table,
-                  physical_container: isShard1 ? "lacakin-db-shard-1" : "lacakin-db-shard-2",
-                  hash_rule: isShard1 ? "MODULUS 2, REMAINDER 0" : "MODULUS 2, REMAINDER 1",
+                  physical_container: `lacakin-db-shard-${shardNum}`,
+                  hash_rule: `MODULUS ${modulus}, REMAINDER ${rem}`,
                 };
               } else {
                 shardLookup = { found: false, code: lookupCode };
@@ -139,7 +169,9 @@ export function createTrackingRouter() {
             sc: syncCfg.rows[0].sc,
             ssn: syncCfg.rows[0].ssn,
             standbys: rep.rows,
-            shardStats,
+            shardList,
+            totalShardedShipments,
+            totalShardedEvents,
             shardLookup,
           };
         }),
@@ -162,33 +194,18 @@ export function createTrackingRouter() {
           standby_count: dbInfo.standbys.length,
           standbys: dbInfo.standbys,
         },
-        sharding: dbInfo.shardStats
+        sharding: dbInfo.shardList.length > 0
           ? {
               enabled: true,
-              engine: "PostgreSQL 16 Declarative PARTITION BY HASH(code) + postgres_fdw",
-              total_shipments: dbInfo.shardStats.s1_shipments + dbInfo.shardStats.s2_shipments,
-              total_events: dbInfo.shardStats.s1_events + dbInfo.shardStats.s2_events,
-              shards: [
-                {
-                  id: 1,
-                  container: "lacakin-db-shard-1",
-                  rule: "MODULUS 2, REMAINDER 0",
-                  shipments: dbInfo.shardStats.s1_shipments,
-                  events: dbInfo.shardStats.s1_events,
-                  samples: dbInfo.shardStats.s1_samples,
-                },
-                {
-                  id: 2,
-                  container: "lacakin-db-shard-2",
-                  rule: "MODULUS 2, REMAINDER 1",
-                  shipments: dbInfo.shardStats.s2_shipments,
-                  events: dbInfo.shardStats.s2_events,
-                  samples: dbInfo.shardStats.s2_samples,
-                },
-              ],
+              active_shards: dbInfo.shardList.length,
+              max_shards: 5,
+              engine: `PostgreSQL 16 Declarative PARTITION BY HASH(code) (MODULUS ${dbInfo.shardList.length} Dinamis) + postgres_fdw`,
+              total_shipments: dbInfo.totalShardedShipments,
+              total_events: dbInfo.totalShardedEvents,
+              shards: dbInfo.shardList,
               lookup: dbInfo.shardLookup,
             }
-          : { enabled: false, shards: [], lookup: null },
+          : { enabled: false, active_shards: 0, max_shards: 5, shards: [], lookup: null },
       });
     } catch (err) {
       next(err);

@@ -453,12 +453,11 @@ export default function LacakPage() {
                   receiverName={result.shipment.receiver_name}
                   receiverPhone={result.shipment.receiver_phone}
                   receiverAddress={result.shipment.receiver_address}
-                  weightKg={result.shipment.chargeable_weight_kg}
+                  weightKg={result.shipment.chargeable_weight_kg || result.shipment.weight_kg}
                   totalCost={result.shipment.total_cost}
                   paymentStatus={result.shipment.payment_status}
                   channel={result.shipment.channel}
                   createdAt={result.shipment.updated_at}
-                  proofUrl={result.proofs?.[0]?.url}
                   showPrint
                 />
               </div>

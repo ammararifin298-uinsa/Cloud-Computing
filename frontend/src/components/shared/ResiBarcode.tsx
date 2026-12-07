@@ -45,7 +45,6 @@ export function ResiBarcode({
   paymentStatus,
   channel,
   createdAt,
-  proofUrl,
   showPrint = false,
 }: ResiBarcodeProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -81,6 +80,8 @@ export function ResiBarcode({
     const dateStr = createdAt
       ? new Date(createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
       : new Date().toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+    const weightNum = Number(weightKg);
+    const weightStr = Number.isFinite(weightNum) && weightNum > 0 ? `${weightNum} kg` : "-";
     const costStr =
       typeof totalCost === "number" && totalCost > 0
         ? `Rp ${Number(totalCost).toLocaleString("id-ID")}`
@@ -156,7 +157,7 @@ export function ResiBarcode({
       </div>
     </div>
     <div class="meta-grid">
-      <div><div class="meta-lbl">Berat</div><div class="meta-val">${esc(weightKg ? `${weightKg} kg` : "-")}</div></div>
+      <div><div class="meta-lbl">Berat</div><div class="meta-val">${esc(weightStr)}</div></div>
       <div><div class="meta-lbl">Pembayaran</div><div class="meta-val">${esc(payLabel)}</div></div>
       <div><div class="meta-lbl">Total Biaya</div><div class="meta-val">${esc(costStr)}</div></div>
     </div>
@@ -164,25 +165,13 @@ export function ResiBarcode({
       <span>Kanal: ${esc(channel || "LOKET")}</span>
       <span>${esc(dateStr)}</span>
     </div>
-    ${
-      proofUrl
-        ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #cbd5e1;text-align:center;">
-             <div style="font-size:8.5px;font-weight:800;color:#1d4ed8;text-transform:uppercase;margin-bottom:4px;">Foto Bukti Pengiriman</div>
-             <img src="${esc(proofUrl)}" alt="Bukti pengiriman" style="max-height:110px;max-width:100%;border-radius:6px;border:1px solid #cbd5e1;object-fit:contain;" />
-           </div>`
-        : ""
-    }
-    <div style="text-align:center;font-size:8.5px;font-weight:700;color:#1d4ed8;margin-top:6px;padding-top:4px;border-top:1px dashed #e2e8f0;">
+    <div style="text-align:center;font-size:8.5px;font-weight:700;color:#1d4ed8;margin-top:8px;padding-top:6px;border-top:1px dashed #e2e8f0;">
       LacakIn: PastiIn Sampainya, TenangIn Hatinya.
     </div>
   </div>
   <script>
     window.onload = function () {
-      var imgs = Array.prototype.slice.call(document.images || []);
-      Promise.all(imgs.map(function (im) {
-        if (im.complete) return Promise.resolve();
-        return new Promise(function (res) { im.onload = res; im.onerror = res; });
-      })).then(function () { setTimeout(function () { window.print(); }, 200); });
+      setTimeout(function () { window.print(); }, 150);
     };
   </script>
 </body></html>`);

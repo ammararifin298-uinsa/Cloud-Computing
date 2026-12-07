@@ -37,24 +37,24 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
         </span>
       </div>
 
-      {/* Tier 1: WAF, Honeypot, dan Load Balancer */}
+      {/* Tier 1: Urutan Seri 1. WAF + Honeypot -> 2. Load Balancer */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5">
-          <div className="text-[11px] font-extrabold text-rose-900">WAF dan Honeypot Edge</div>
+          <div className="text-[11px] font-extrabold text-rose-900">1. WAF dan Honeypot (Edge Filter)</div>
           <div className="text-[10px] text-rose-700 leading-relaxed mt-0.5">
-            Blokir SQLi, XSS, dan Scanner (403) · Jebakan /wp-admin dan /.env ke honeypot.log · Hanya port 8000
+            lacakin-gateway-vip → saring SQLi, XSS, dan Scanner (403) · Jebakan /wp-admin dan /.env ke honeypot.log
           </div>
           <div className="mt-1.5 font-mono text-[9.5px] font-bold text-rose-800">
-            lacakin-lb-1 · 0,50 vCPU · 128 MB
+            0,50 vCPU · 128 MB · hanya port 8000
           </div>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5">
-          <div className="text-[11px] font-extrabold text-emerald-900">Load Balancer dan Failover</div>
+          <div className="text-[11px] font-extrabold text-emerald-900">2. Load Balancer (lb-1 Aktif / lb-2 Failover)</div>
           <div className="text-[10px] text-emerald-700 leading-relaxed mt-0.5">
-            Dynamic DNS round-robin · Rate Limit 429 · Micro-cache 60s · Active Healthcheck
+            Menerima request bersih dari WAF → bagi beban ke CDN (1–6), Auth, Tracking, dan Media (0 ms failover)
           </div>
           <div className="mt-1.5 font-mono text-[9.5px] font-bold text-emerald-800">
-            lacakin-lb-2 · 0,50 vCPU · 128 MB
+            0,50 vCPU · 128 MB × 2 · active healthcheck
           </div>
         </div>
       </div>
@@ -90,13 +90,15 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
 
         <div className="sm:col-span-5 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 flex flex-col justify-between">
           <div>
-            <div className="text-[11px] font-extrabold text-amber-900">MinIO Object Storage S3</div>
+            <div className="text-[11px] font-extrabold text-amber-900">
+              {isStandby ? "MinIO S3 REPLICA" : "MinIO S3 PRIMARY"}
+            </div>
             <div className="text-[10px] text-amber-800 leading-relaxed mt-0.5">
-              Origin seluruh 557 gambar (foto bukti, avatar, dokumen kurir, dan banner UI) pada bucket lacakin-media
+              Bucket lacakin-media (557 file) · <strong>READ:</strong> CDN · <strong>WRITE:</strong> Media dan Auth (Tracking tidak akses)
             </div>
           </div>
           <div className="mt-1.5 font-mono text-[9.5px] font-bold text-amber-900">
-            lacakin-minio · 0,50 vCPU · 256 MB
+            {isStandby ? "lacakin-minio + minio-mirror (64M)" : "lacakin-minio · 0,50 vCPU · 256 MB"}
           </div>
         </div>
       </div>
@@ -182,8 +184,8 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
         </div>
       </div>
 
-      {/* Tier 6: Database Primary, Read Replicas, dan Horizontal Shards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      {/* Tier 6: Database Primary, Read Replicas, dan Dynamic Horizontal Shards (2 -> 5) */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
         <div className="rounded-xl border border-violet-300 bg-violet-50/70 p-2.5">
           <div className="text-[10.5px] font-extrabold text-violet-950">
             {isStandby ? "DB Coord REPLICA" : "DB Coord PRIMARY"}
@@ -192,7 +194,7 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
             ACID + 2..20 Read Replica (Sync WAL RPO=0)
           </div>
           <div className="mt-1 font-mono text-[9px] font-bold text-violet-900">
-            0,75c · 256M (+2×256M RO)
+            0,75c · 256M
           </div>
         </div>
         <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2.5">
@@ -200,10 +202,10 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
             {isStandby ? "Shard 1 REPLICA" : "Shard 1 PRIMARY"}
           </div>
           <div className="text-[9.5px] text-fuchsia-800 mt-0.5">
-            HASH Mod 2 Rem 0 ({s1Count} resi)
+            HASH Rem 0 ({s1Count} resi)
           </div>
           <div className="mt-1 font-mono text-[9px] font-bold text-fuchsia-900">
-            db-shard-1 · 0,40c · 160M
+            db-shard-1 · 160M
           </div>
         </div>
         <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50/70 p-2.5">
@@ -211,10 +213,21 @@ function ServerBlueprintCard({ title, subtitle, badge, isStandby = false, shardD
             {isStandby ? "Shard 2 REPLICA" : "Shard 2 PRIMARY"}
           </div>
           <div className="text-[9.5px] text-fuchsia-800 mt-0.5">
-            HASH Mod 2 Rem 1 ({s2Count} resi)
+            HASH Rem 1 ({s2Count} resi)
           </div>
           <div className="mt-1 font-mono text-[9px] font-bold text-fuchsia-900">
-            db-shard-2 · 0,40c · 160M
+            db-shard-2 · 160M
+          </div>
+        </div>
+        <div className="rounded-xl border border-dashed border-fuchsia-300 bg-fuchsia-50/40 p-2.5">
+          <div className="text-[10.5px] font-extrabold text-fuchsia-950">
+            Shard 3..5 Dinamis
+          </div>
+          <div className="text-[9.5px] text-fuchsia-800 mt-0.5">
+            Auto-expand via expand-shards.ps1
+          </div>
+          <div className="mt-1 font-mono text-[9px] font-bold text-fuchsia-900">
+            scale 2 → 5 shard
           </div>
         </div>
       </div>
@@ -473,7 +486,7 @@ export default function ArsitekturPage() {
               <div className={isFullBlueprint ? "lg:col-span-5" : ""}>
                 <ServerBlueprintCard
                   title="SERVER 1 · UTAMA (Aktif)"
-                  subtitle="Laptop 1 · Docker Compose (name: lacakin) · Jalur Utama"
+                  subtitle="Laptop 1: Lenovo 83EQ · Intel Core i5-12450H (8c/12t) · 16 GB LPDDR5 · 477 GB NVMe · WSL2 12 vCPU / 7,6 GB"
                   badge="ACTIVE PRIMARY"
                   isStandby={false}
                   shardData={shards}
@@ -519,7 +532,7 @@ export default function ArsitekturPage() {
               <div className={isFullBlueprint ? "lg:col-span-5" : ""}>
                 <ServerBlueprintCard
                   title="SERVER 2 · CADANGAN (Siaga)"
-                  subtitle="Laptop 2 · Salinan Lengkap Server 1 (docker-compose.laptop-b.yml)"
+                  subtitle="Laptop 2: Lenovo 83EQ · Intel Core i5-12450H (8c/12t) · 16 GB LPDDR5 · 477 GB NVMe · Salinan Lengkap Server 1"
                   badge="HOT STANDBY (RPO=0)"
                   isStandby={true}
                   shardData={shards}
@@ -718,8 +731,9 @@ export default function ArsitekturPage() {
                         Sharding Database Otomatis (PostgreSQL HASH dan FDW)
                       </div>
                       <div className="text-[11px] text-slate-600 mt-0.5 leading-snug">
-                        Total terdistribusi otomatis: <strong>{totalSharded} resi</strong> dan{" "}
-                        <strong>{cluster?.sharding?.total_events || 0} event</strong> di 2 kontainer DB shard fisik.
+                        Aktif: <strong>{cluster?.sharding?.active_shards || shards.length || 2} dari 5 shard dinamis</strong> ·{" "}
+                        <strong>{totalSharded} resi</strong> dan{" "}
+                        <strong>{cluster?.sharding?.total_events || 0} event</strong> terdistribusi otomatis.
                       </div>
                     </div>
                   </div>
