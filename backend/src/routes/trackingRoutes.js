@@ -125,7 +125,7 @@ export function createTrackingRouter() {
               totalShardedEvents += s.events;
               shardList.push({
                 id: shardNum,
-                container: `lacakin-db-shard-${shardNum}`,
+                container: `lacakin-${process.env.SERVER_ID || "srv1"}-07-db-shard-${shardNum}`,
                 rule: `MODULUS ${modulus}, REMAINDER ${rem}`,
                 shipments: s.shipments,
                 events: s.events,
@@ -153,7 +153,7 @@ export function createTrackingRouter() {
                   current_status: row.current_status,
                   total_cost: row.total_cost,
                   partition_table: row.partition_table,
-                  physical_container: `lacakin-db-shard-${shardNum}`,
+                  physical_container: `lacakin-${process.env.SERVER_ID || "srv1"}-07-db-shard-${shardNum}`,
                   hash_rule: `MODULUS ${modulus}, REMAINDER ${rem}`,
                 };
               } else {
@@ -181,7 +181,7 @@ export function createTrackingRouter() {
       const hasSync = dbInfo.standbys.some((s) => s.sync_state === "sync" || s.sync_state === "quorum");
       res.json({
         timestamp: new Date().toISOString(),
-        served_by_node: config.nodeName,
+        served_by_node: `${process.env.SERVER_ID || "srv1"}-tracking-${String(config.nodeName).slice(0, 6)}`,
         redis: {
           status: redisOk ? "ONLINE" : "FALLBACK_PG",
           mode: "Volatile RAM-only (64 MB allkeys-lru, Fail-Open, Non-Financial)",

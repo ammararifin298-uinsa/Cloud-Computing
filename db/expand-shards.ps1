@@ -73,11 +73,13 @@ FROM tracking_events te JOIN shipments s ON s.code = te.shipment_code WHERE s.de
 COMMIT;
 "@
 
-  ($sql -join "`n") | docker exec -i lacakin-db-primary psql -U logistik -d logistik
+  $srvId = if ($env:SERVER_ID) { $env:SERVER_ID } else { "srv1" }
+  ($sql -join "`n") | docker exec -i "lacakin-${srvId}-07-db-primary-1" psql -U logistik -d logistik
 
   Write-Host "[3/3] Distribusi data setelah rebalance ke $TargetShards shard:" -ForegroundColor Green
   for ($i = 1; $i -le $TargetShards; $i++) {
-    docker exec "lacakin-db-shard-$i" psql -U logistik -d logistik_shard -t -c "SELECT 'lacakin-db-shard-$i: shipments=' || count(*) || ', events=' || (SELECT count(*) FROM tracking_events_shard_data) FROM shipments_shard_data;"
+    $cName = "lacakin-${srvId}-07-db-shard-$i"
+    docker exec $cName psql -U logistik -d logistik_shard -t -c "SELECT '${cName}: shipments=' || count(*) || ', events=' || (SELECT count(*) FROM tracking_events_shard_data) FROM shipments_shard_data;"
   }
 } finally {
   Pop-Location

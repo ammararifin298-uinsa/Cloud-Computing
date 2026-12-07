@@ -46,8 +46,8 @@ while true; do
                     find "$BACKUP_DIR" -maxdepth 1 -type f \( -name "*.dump" -o -name "*.dump.sha256" \) -mmin +1440 -delete || true
                 fi
 
-                # Backup tiap database shard fisik (db-shard-1 & db-shard-2)
-                for SHARD_IDX in 1 2; do
+                # Backup tiap database shard fisik yang aktif (db-shard-1 .. db-shard-5)
+                for SHARD_IDX in 1 2 3 4 5; do
                     SHARD_HOST="db-shard-${SHARD_IDX}"
                     SHARD_FILE="$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump"
                     if pg_isready -h "$SHARD_HOST" -p 5432 -U "$PG_USER" -d "logistik_shard" >/dev/null 2>&1; then
@@ -63,13 +63,17 @@ while true; do
 
                 # Tier 2 off-site Cloud Sync (2-30 days retention via rclone to Google Drive if configured)
                 if [ -n "$RCLONE_REMOTE" ] && command -v rclone >/dev/null 2>&1; then
+                    RCLONE_CFG="/tmp/rclone.conf"
+                    if [ ! -f "$RCLONE_CFG" ] && [ -f "/root/.config/rclone/rclone.conf" ]; then
+                        cp /root/.config/rclone/rclone.conf "$RCLONE_CFG"
+                    fi
                     echo "[backup] Syncing to off-site cloud remote ($RCLONE_REMOTE, retention 2-30 days)..."
-                    if rclone copy "$FINAL_FILE" "$RCLONE_REMOTE" && rclone copy "$SHA_FILE" "$RCLONE_REMOTE"; then
-                        for SHARD_IDX in 1 2; do
-                            [ -f "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" ] && rclone copy "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" "$RCLONE_REMOTE" || true
+                    if rclone --config "$RCLONE_CFG" copy "$FINAL_FILE" "$RCLONE_REMOTE" && rclone --config "$RCLONE_CFG" copy "$SHA_FILE" "$RCLONE_REMOTE"; then
+                        for SHARD_IDX in 1 2 3 4 5; do
+                            [ -f "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" ] && rclone --config "$RCLONE_CFG" copy "$BACKUP_DIR/shard${SHARD_IDX}_${TS}.dump" "$RCLONE_REMOTE" || true
                         done
                         echo "[backup] Cloud Sync OK: $FINAL_FILE (+ shards) -> $RCLONE_REMOTE"
-                        rclone delete --min-age 30d "$RCLONE_REMOTE" >/dev/null 2>&1 || true
+                        rclone --config "$RCLONE_CFG" delete --min-age 30d "$RCLONE_REMOTE" >/dev/null 2>&1 || true
                     else
                         echo "[backup] WARNING: Cloud Sync failed for $RCLONE_REMOTE (local backup tetap aman)"
                     fi

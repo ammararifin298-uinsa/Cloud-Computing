@@ -23,11 +23,11 @@ $log = 'loadtest/results/autoscale.csv'
 'timestamp,service,replicas,avg_cpu,action' | Set-Content $log
 
 $targets = @(
-  @{ name = 'tracking-service'; min = $AppMin; max = $AppMax },
-  @{ name = 'auth-service';     min = $AppMin; max = $AppMax },
-  @{ name = 'media-service';    min = $AppMin; max = $AppMax },
-  @{ name = 'cdn';              min = 2;       max = 6       },
-  @{ name = 'db-replica';       min = $DbMin;  max = $DbMax  }
+  @{ name = '04-tracking';   min = $AppMin; max = $AppMax },
+  @{ name = '04-auth';       min = $AppMin; max = $AppMax },
+  @{ name = '04-media';      min = $AppMin; max = $AppMax },
+  @{ name = '03-cdn';        min = 2;       max = 6       },
+  @{ name = '07-db-replica'; min = $DbMin;  max = $DbMax  }
 )
 
 $lowCounters = @{}

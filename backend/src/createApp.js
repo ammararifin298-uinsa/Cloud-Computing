@@ -10,6 +10,7 @@ import { closePools } from "./infra/db.js";
 import { createHealthRouter } from "./routes/healthRoutes.js";
 
 const HOST_ID = os.hostname();
+const SERVER_ID = process.env.SERVER_ID || "srv1";
 
 export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb", checkDb = true, checkStorage = false } = {}) {
   const app = express();
@@ -17,7 +18,7 @@ export function createServiceApp(serviceName, { routers = [], jsonLimit = "256kb
   app.set("trust proxy", 1);
 
   app.use((_req, res, next) => {
-    res.setHeader("X-App-Node", `${serviceName}:${HOST_ID}`);
+    res.setHeader("X-App-Node", `${SERVER_ID}-${serviceName}-${HOST_ID.slice(0, 6)}`);
     next();
   });
 

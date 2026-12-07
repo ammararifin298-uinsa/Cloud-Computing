@@ -1,4 +1,4 @@
-name: lacakin
+name: lacakin-${SERVER_ID:-srv1}
 
 x-logging: &default-logging
   driver: "json-file"
@@ -27,7 +27,7 @@ services:
   # =========================================================================
   db-primary:
     image: postgres:16-alpine
-    container_name: lacakin-db-primary
+    container_name: lacakin-${SERVER_ID:-srv1}-07-db-primary-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -75,7 +75,7 @@ services:
       timeout: 3s
       retries: 10
 
-  db-replica:
+  07-db-replica:
     image: postgres:16-alpine
     deploy:
       replicas: 2
@@ -98,6 +98,7 @@ services:
     networks:
       backend_net:
         aliases:
+          - db-replica
           - db-standby
     cpus: 0.50
     mem_limit: 256m
@@ -111,7 +112,7 @@ services:
 
   haproxy-db:
     image: haproxy:2.9-alpine
-    container_name: lacakin-haproxy-db
+    container_name: lacakin-${SERVER_ID:-srv1}-06-haproxy-db-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -122,7 +123,7 @@ services:
     depends_on:
       db-primary:
         condition: service_healthy
-      db-replica:
+      07-db-replica:
         condition: service_healthy
     networks:
       - backend_net
@@ -137,7 +138,7 @@ services:
 
   pgbouncer-rw:
     image: edoburu/pgbouncer:v1.23.1-p3
-    container_name: lacakin-pgbouncer-rw
+    container_name: lacakin-${SERVER_ID:-srv1}-06-pgbouncer-rw-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -174,7 +175,7 @@ services:
 
   pgbouncer-ro:
     image: edoburu/pgbouncer:v1.23.1-p3
-    container_name: lacakin-pgbouncer-ro
+    container_name: lacakin-${SERVER_ID:-srv1}-06-pgbouncer-ro-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -214,7 +215,7 @@ services:
   # =========================================================================
   db-shard-1:
     image: postgres:16-alpine
-    container_name: lacakin-db-shard-1
+    container_name: lacakin-${SERVER_ID:-srv1}-07-db-shard-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -240,7 +241,7 @@ services:
 
   db-shard-2:
     image: postgres:16-alpine
-    container_name: lacakin-db-shard-2
+    container_name: lacakin-${SERVER_ID:-srv1}-07-db-shard-2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -270,7 +271,7 @@ services:
   minio:
     build: ./minio
     image: lacakin-minio:2.0
-    container_name: lacakin-minio
+    container_name: lacakin-${SERVER_ID:-srv1}-05-minio-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -291,15 +292,16 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
       interval: 10s
-      timeout: 3s
-      retries: 5
+      timeout: 5s
+      retries: 8
+      start_period: 20s
 
   # =========================================================================
   # 2b. IN-MEMORY CACHE TIER (Redis RAM — Sessions & Read Cache ONLY, never financial tx)
   # =========================================================================
   redis:
     image: redis:7-alpine
-    container_name: lacakin-redis
+    container_name: lacakin-${SERVER_ID:-srv1}-05-redis-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -320,7 +322,7 @@ services:
   # =========================================================================
   # 3. MICROSERVICES TIER (Express.js — All 3 scalable 1..10 nodes)
   # =========================================================================
-  tracking-service:
+  04-tracking:
     <<: *ms-security
     build: ./backend
     image: lacakin-backend:2.0
@@ -328,6 +330,7 @@ services:
       replicas: 2
     command: ["node", "src/trackingServer.js"]
     environment:
+      SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
       PORT: 8000
       WRITE_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-rw:6432/${POSTGRES_DB:-logistik}
@@ -350,6 +353,7 @@ services:
     networks:
       backend_net:
         aliases:
+          - tracking-service
           - api-1
           - api-2
     cpus: 0.75
@@ -361,7 +365,7 @@ services:
       retries: 3
       start_period: 8s
 
-  auth-service:
+  04-auth:
     <<: *ms-security
     build: ./backend
     image: lacakin-backend:2.0
@@ -369,6 +373,7 @@ services:
       replicas: 2
     command: ["node", "src/authServer.js"]
     environment:
+      SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
       PORT: 8000
       WRITE_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-rw:6432/${POSTGRES_DB:-logistik}
@@ -397,7 +402,9 @@ services:
       minio:
         condition: service_healthy
     networks:
-      - backend_net
+      backend_net:
+        aliases:
+          - auth-service
     cpus: 0.50
     mem_limit: 256m
     healthcheck:
@@ -407,7 +414,7 @@ services:
       retries: 3
       start_period: 8s
 
-  media-service:
+  04-media:
     <<: *ms-security
     build: ./backend
     image: lacakin-backend:2.0
@@ -415,6 +422,7 @@ services:
       replicas: 2
     command: ["node", "src/mediaServer.js"]
     environment:
+      SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
       PORT: 8000
       WRITE_DATABASE_URL: postgresql://${POSTGRES_USER:-logistik}:${POSTGRES_PASSWORD:-logistik_dr_pass}@pgbouncer-rw:6432/${POSTGRES_DB:-logistik}
@@ -436,7 +444,9 @@ services:
       minio:
         condition: service_healthy
     networks:
-      - backend_net
+      backend_net:
+        aliases:
+          - media-service
     cpus: 0.50
     mem_limit: 256m
     healthcheck:
@@ -449,7 +459,7 @@ services:
   # =========================================================================
   # 4. MULTI-EDGE CDN DISTRIBUTION & GATEWAY TIER (2..6 Edge PoP Replicas)
   # =========================================================================
-  cdn:
+  03-cdn:
     image: nginx:1.27-alpine
     deploy:
       replicas: 2
@@ -469,8 +479,12 @@ services:
       minio:
         condition: service_healthy
     networks:
-      - frontend_net
-      - backend_net
+      frontend_net:
+        aliases:
+          - cdn
+      backend_net:
+        aliases:
+          - cdn
     cpus: 0.50
     mem_limit: 192m
     logging: *default-logging
@@ -482,7 +496,7 @@ services:
 
   gateway-vip:
     image: nginx:1.27-alpine
-    container_name: lacakin-gateway-vip
+    container_name: lacakin-${SERVER_ID:-srv1}-01-gateway-vip-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -511,8 +525,8 @@ services:
 
   lb-1:
     image: nginx:1.27-alpine
-    container_name: lacakin-lb-1
-    hostname: lacakin-lb-1
+    container_name: lacakin-${SERVER_ID:-srv1}-02-waf-lb-1
+    hostname: lacakin-${SERVER_ID:-srv1}-02-waf-lb-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -523,13 +537,13 @@ services:
     ports:
       - "8001:80"
     depends_on:
-      tracking-service:
+      04-tracking:
         condition: service_healthy
-      auth-service:
+      04-auth:
         condition: service_healthy
-      media-service:
+      04-media:
         condition: service_healthy
-      cdn:
+      03-cdn:
         condition: service_healthy
     networks:
       frontend_net:
@@ -547,8 +561,8 @@ services:
 
   lb-2:
     image: nginx:1.27-alpine
-    container_name: lacakin-lb-2
-    hostname: lacakin-lb-2
+    container_name: lacakin-${SERVER_ID:-srv1}-02-waf-lb-2
+    hostname: lacakin-${SERVER_ID:-srv1}-02-waf-lb-2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -559,13 +573,13 @@ services:
     ports:
       - "8002:80"
     depends_on:
-      tracking-service:
+      04-tracking:
         condition: service_healthy
-      auth-service:
+      04-auth:
         condition: service_healthy
-      media-service:
+      04-media:
         condition: service_healthy
-      cdn:
+      03-cdn:
         condition: service_healthy
     networks:
       frontend_net:
@@ -584,7 +598,7 @@ services:
   # =========================================================================
   backup:
     build: ./backup
-    container_name: lacakin-backup
+    container_name: lacakin-${SERVER_ID:-srv1}-08-backup-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -620,7 +634,7 @@ services:
 
   autoheal:
     image: willfarrell/autoheal:1.2.0
-    container_name: lacakin-autoheal
+    container_name: lacakin-${SERVER_ID:-srv1}-08-autoheal-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -645,7 +659,9 @@ volumes:
   pgdata_primary:
     name: logistik-dr_pgdata_primary
   pgdata_shard_1:
+    name: lacakin_pgdata_shard_1
   pgdata_shard_2:
+    name: lacakin_pgdata_shard_2
   minio_data:
     name: logistik-dr_minio_data
   cdn_cache:

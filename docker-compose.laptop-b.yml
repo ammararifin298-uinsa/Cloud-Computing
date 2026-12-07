@@ -1,7 +1,7 @@
 # =============================================================================
 # SERVER 2 · CADANGAN (SIAGA) — Salinan Lengkap Server 1 + Auto-Failover Watchdog
-# Cara pakai di Laptop 2 (set SERVER_1_IP ke IP LAN Laptop 1):
-#   $env:SERVER_1_IP="192.168.1.10"
+# Cara pakai di Laptop 2 (set SERVER_1_IP ke IP LAN/Wi-Fi Laptop 1):
+#   $env:SERVER_ID="srv2"; $env:SERVER_1_IP="192.168.1.10"
 #   docker compose -f docker-compose.yml -f docker-compose.laptop-b.yml up -d
 #
 # Saat Server 1 aktif:
@@ -74,7 +74,7 @@ services:
 
   minio-mirror:
     image: minio/mc:latest
-    container_name: lacakin-minio-mirror
+    container_name: lacakin-${SERVER_ID:-srv2}-08-minio-mirror-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -106,7 +106,7 @@ services:
 
   watchdog-failover:
     image: postgres:16-alpine
-    container_name: lacakin-watchdog-failover
+    container_name: lacakin-${SERVER_ID:-srv2}-08-watchdog-failover-1
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
