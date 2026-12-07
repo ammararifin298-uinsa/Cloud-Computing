@@ -610,35 +610,72 @@ export default function DashboardPage() {
               Lihat Semua
             </Link>
           </div>
-          <div className="table-wrap">
+          {/* Mobile Card List (< md) — anti-potong & resi 1 baris */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {shipments.slice(0, 6).map((s) => (
+              <Link
+                key={`m-${s.code}`}
+                to={`/lacak?code=${encodeURIComponent(s.code)}`}
+                className="block px-4 py-3.5 hover:bg-slate-50/80 transition-colors no-underline space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-block rounded-lg bg-blue-50 px-2.5 py-1 mono text-[11.5px] font-bold text-blue-700 whitespace-nowrap">
+                    {s.code}
+                  </span>
+                  <span className="shrink-0">
+                    <StatusBadge status={s.current_status} />
+                  </span>
+                </div>
+                <div className="text-xs font-semibold text-slate-700 line-clamp-1">
+                  {s.current_location || "-"}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-600">
+                    {s.service_code || "REG"}
+                  </span>
+                  <span className="whitespace-nowrap">{formatDateTime(s.updated_at)}</span>
+                </div>
+              </Link>
+            ))}
+            {shipments.length === 0 && (
+              <div className="py-10 text-center text-xs text-slate-400">
+                Belum ada data pengiriman.
+              </div>
+            )}
+          </div>
+
+          {/* Desktop & Tablet Table (md+) — resi & badge tidak pecah baris */}
+          <div className="hidden md:block table-wrap overflow-x-auto">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>No. Resi</th>
+                  <th className="whitespace-nowrap">No. Resi</th>
                   <th>Lokasi Terkini</th>
-                  <th>Layanan</th>
-                  <th>Status</th>
-                  <th>Waktu Update</th>
+                  <th className="whitespace-nowrap">Layanan</th>
+                  <th className="whitespace-nowrap">Status</th>
+                  <th className="whitespace-nowrap">Waktu Update</th>
                 </tr>
               </thead>
               <tbody>
                 {shipments.slice(0, 6).map((s) => (
                   <tr key={s.code}>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <Link
                         to={`/lacak?code=${encodeURIComponent(s.code)}`}
-                        className="inline-block rounded-lg bg-blue-50 px-2.5 py-1 mono text-xs font-bold text-blue-700 hover:bg-blue-100 no-underline"
+                        className="inline-block rounded-lg bg-blue-50 px-2.5 py-1 mono text-xs font-bold text-blue-700 hover:bg-blue-100 no-underline whitespace-nowrap"
                       >
                         {s.code}
                       </Link>
                     </td>
-                    <td className="font-semibold text-slate-700 max-w-[200px] truncate">{s.current_location}</td>
-                    <td>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    <td className="font-semibold text-slate-700 max-w-[200px] truncate" title={s.current_location}>
+                      {s.current_location}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 whitespace-nowrap">
                         {s.service_code || "REG"}
                       </span>
                     </td>
-                    <td><StatusBadge status={s.current_status} /></td>
+                    <td className="whitespace-nowrap"><StatusBadge status={s.current_status} /></td>
                     <td className="text-xs text-slate-500 whitespace-nowrap">{formatDateTime(s.updated_at)}</td>
                   </tr>
                 ))}
@@ -688,7 +725,7 @@ export default function DashboardPage() {
                 <FiTrendingUp className="h-4 w-4" />
               </div>
               <div>
-                <div className="text-base font-extrabold text-slate-900 leading-none">32</div>
+                <div className="text-base font-extrabold text-slate-900 leading-none">38</div>
                 <div className="text-[10.5px] font-semibold text-slate-500">Hub Aktif</div>
               </div>
             </div>
