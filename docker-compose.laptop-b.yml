@@ -73,7 +73,7 @@ services:
       - backend_net
 
   minio-mirror:
-    image: minio/mc:latest
+    build: ./backup
     container_name: lacakin-${SERVER_ID:-srv2}-08-minio-mirror-1
     restart: unless-stopped
     security_opt:
@@ -87,14 +87,17 @@ services:
       - /bin/sh
       - -c
       - |
-        until mc alias set s1 http://$${SERVER_1_IP}:9000 $${MINIO_ACCESS_KEY} $${MINIO_SECRET_KEY} && mc alias set s2 http://minio:9000 $${MINIO_ACCESS_KEY} $${MINIO_SECRET_KEY}; do
-          echo "[minio-mirror] Menunggu MinIO Server 1 ($${SERVER_1_IP}:9000) & Server 2..."
+        SRC=":s3,provider=Minio,access_key_id=$${MINIO_ACCESS_KEY},secret_access_key=$${MINIO_SECRET_KEY},endpoint=http://$${SERVER_1_IP}:9000:$${MINIO_BUCKET}"
+        DST=":s3,provider=Minio,access_key_id=$${MINIO_ACCESS_KEY},secret_access_key=$${MINIO_SECRET_KEY},endpoint=http://minio:9000:$${MINIO_BUCKET}"
+        echo "[minio-mirror] Menunggu MinIO Server 1 ($${SERVER_1_IP}:9000) dan Server 2..."
+        until rclone lsd "$$SRC" >/dev/null 2>&1 && rclone mkdir "$$DST" >/dev/null 2>&1; do
           sleep 3
         done
-        mc mb --ignore-existing s2/$${MINIO_BUCKET}
-        mc anonymous set download s2/$${MINIO_BUCKET}
-        echo "[minio-mirror] Sinkronisasi real-time aktif: s1/$${MINIO_BUCKET} -> s2/$${MINIO_BUCKET}"
-        exec mc mirror --watch --overwrite s1/$${MINIO_BUCKET} s2/$${MINIO_BUCKET}
+        echo "[minio-mirror] Sinkronisasi MinIO aktif (interval 5s): Server 1 -> Server 2 ($${MINIO_BUCKET})"
+        while true; do
+          rclone sync "$$SRC" "$$DST" --transfers 4 --quiet || true
+          sleep 5
+        done
     depends_on:
       minio:
         condition: service_healthy
@@ -102,7 +105,7 @@ services:
       - frontend_net
       - backend_net
     cpus: 0.20
-    mem_limit: 64m
+    mem_limit: 96m
 
   watchdog-failover:
     image: postgres:16-alpine
