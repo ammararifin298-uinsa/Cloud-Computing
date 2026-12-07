@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  FiAlertCircle,
   FiBarChart2,
+  FiClock,
   FiEye,
   FiEyeOff,
   FiHeadphones,
@@ -10,7 +12,11 @@ import {
   FiLock,
   FiLogIn,
   FiMail,
+  FiRefreshCw,
+  FiServer,
   FiShield,
+  FiShieldOff,
+  FiWifiOff,
   FiX,
   FiZap,
 } from "react-icons/fi";
@@ -28,7 +34,7 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorState, setErrorState] = useState(null);
   const [infoMessage, setInfoMessage] = useState("");
 
   // Modal Lupa Password
@@ -41,10 +47,58 @@ export default function LoginPage() {
   const [fpLoading, setFpLoading] = useState(false);
   const [fpError, setFpError] = useState("");
 
+  function classifyLoginError(err) {
+    const status = Number(err?.status || 0);
+    const rawMsg = err?.message || "";
+    if (status === 0 || err?.code === "NETWORK_OFFLINE" || err?.code === "NETWORK_TIMEOUT") {
+      return {
+        kind: "network",
+        badge: "Koneksi Terputus",
+        title: "Tidak Dapat Terhubung ke Server",
+        message: rawMsg || "Periksa koneksi internet Anda atau tunggu server selesai melakukan failover.",
+        hint: "Pastikan koneksi jaringan stabil lalu tekan Coba Lagi.",
+      };
+    }
+    if (status === 403) {
+      return {
+        kind: "forbidden",
+        badge: "Akses Ditolak · 403",
+        title: "Akses Login Dibatasi",
+        message: rawMsg || "Akun Anda belum aktif, dinonaktifkan, atau permintaan diblokir oleh proteksi WAF LacakIn.",
+        hint: "Hubungi Superadmin jika akun pegawai Anda membutuhkan aktivasi.",
+      };
+    }
+    if (status === 429) {
+      return {
+        kind: "ratelimit",
+        badge: "Batas Percobaan · 429",
+        title: "Terlalu Banyak Percobaan Login",
+        message: rawMsg || "Sistem keamanan menahan sementara permintaan login dari IP Anda.",
+        hint: "Tunggu sekitar 10 detik sebelum mencoba masuk kembali.",
+      };
+    }
+    if (status >= 500) {
+      return {
+        kind: "server",
+        badge: `Mode Pemulihan · ${status}`,
+        title: "Server Sedang Melakukan Pemulihan",
+        message: rawMsg || "Node autentikasi sedang dialihkan otomatis ke server cadangan.",
+        hint: "Tunggu beberapa detik lalu klik Coba Lagi.",
+      };
+    }
+    return {
+      kind: "auth",
+      badge: status ? `Verifikasi Gagal · ${status}` : "Verifikasi Gagal",
+      title: "Identitas atau Kata Sandi Salah",
+      message: rawMsg || "Periksa kembali Username, Kode Pegawai, NIK, dan kata sandi Anda.",
+      hint: "Lupa kata sandi? Gunakan tombol Lupa Password di atas.",
+    };
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
+    setErrorState(null);
     setInfoMessage("");
     try {
       const cleanIdent = identifier.trim();
@@ -61,14 +115,14 @@ export default function LoginPage() {
       showToast(`Selamat datang, ${out.user.full_name}`, "success");
       navigate("/");
     } catch (err) {
-      setError(err.message || "Identitas atau kata sandi salah.");
+      setErrorState(classifyLoginError(err));
     } finally {
       setLoading(false);
     }
   };
 
   function handleForgotPassword() {
-    setError("");
+    setErrorState(null);
     setFpError("");
     setFpIdent(identifier.trim());
     setFpVerif("");
@@ -417,14 +471,109 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"
-                >
-                  {error}
-                </div>
-              )}
+              {errorState && (() => {
+                const styleMap = {
+                  network: {
+                    wrap: "border-amber-200 bg-amber-50/90",
+                    iconBg: "bg-amber-100 text-amber-700",
+                    badge: "bg-amber-100 text-amber-800 border-amber-200",
+                    title: "text-amber-950",
+                    text: "text-amber-900/90",
+                    Icon: FiWifiOff,
+                  },
+                  forbidden: {
+                    wrap: "border-rose-200 bg-rose-50/95",
+                    iconBg: "bg-rose-100 text-rose-700",
+                    badge: "bg-rose-100 text-rose-800 border-rose-200",
+                    title: "text-rose-950",
+                    text: "text-rose-900/90",
+                    Icon: FiShieldOff,
+                  },
+                  ratelimit: {
+                    wrap: "border-orange-200 bg-orange-50/95",
+                    iconBg: "bg-orange-100 text-orange-700",
+                    badge: "bg-orange-100 text-orange-800 border-orange-200",
+                    title: "text-orange-950",
+                    text: "text-orange-900/90",
+                    Icon: FiClock,
+                  },
+                  server: {
+                    wrap: "border-blue-200 bg-blue-50/95",
+                    iconBg: "bg-blue-100 text-blue-700",
+                    badge: "bg-blue-100 text-blue-800 border-blue-200",
+                    title: "text-blue-950",
+                    text: "text-blue-900/90",
+                    Icon: FiServer,
+                  },
+                  auth: {
+                    wrap: "border-rose-200 bg-rose-50/95",
+                    iconBg: "bg-rose-100 text-rose-700",
+                    badge: "bg-rose-100 text-rose-800 border-rose-200",
+                    title: "text-rose-950",
+                    text: "text-rose-900/90",
+                    Icon: FiAlertCircle,
+                  },
+                };
+                const st = styleMap[errorState.kind] || styleMap.auth;
+                const StatusIcon = st.Icon;
+                return (
+                  <div
+                    role="alert"
+                    className={`rounded-2xl border p-3.5 shadow-xs space-y-2.5 ${st.wrap}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${st.iconBg}`}>
+                        <StatusIcon className="h-4.5 w-4.5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${st.badge}`}>
+                            {errorState.badge}
+                          </span>
+                        </div>
+                        <div className={`mt-1 text-xs font-extrabold ${st.title}`}>
+                          {errorState.title}
+                        </div>
+                        <p className={`mt-0.5 text-[11.5px] font-medium leading-relaxed ${st.text}`}>
+                          {errorState.message}
+                        </p>
+                        <p className="mt-1 text-[11px] font-semibold text-slate-600">
+                          {errorState.hint}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {(errorState.kind === "network" || errorState.kind === "server" || errorState.kind === "ratelimit") && (
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-800 shadow-2xs cursor-pointer"
+                        >
+                          <FiRefreshCw className="h-3.5 w-3.5 text-blue-600" />
+                          Coba Lagi
+                        </button>
+                      )}
+                      {errorState.kind === "auth" && (
+                        <button
+                          type="button"
+                          onClick={handleForgotPassword}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 shadow-2xs cursor-pointer"
+                        >
+                          <FiLock className="h-3.5 w-3.5" />
+                          Reset Kata Sandi
+                        </button>
+                      )}
+                      <Link
+                        to="/beranda"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs no-underline"
+                      >
+                        <FiHome className="h-3.5 w-3.5 text-blue-600" />
+                        Kembali ke Beranda
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {infoMessage && (
                 <div

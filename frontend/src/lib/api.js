@@ -135,7 +135,16 @@ export async function apiFetch(path, options = {}, _retryCount = 0) {
     return data;
   } catch (err) {
     if (err.name === "AbortError") {
-      throw new Error("Koneksi ke server melebihi batas waktu (10 detik). Periksa jaringan Anda.");
+      const timeoutErr = new Error("Koneksi ke server melebihi batas waktu (10 detik). Periksa jaringan Anda atau coba beberapa saat lagi.");
+      timeoutErr.status = 0;
+      timeoutErr.code = "NETWORK_TIMEOUT";
+      throw timeoutErr;
+    }
+    if (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(err?.message || "")) {
+      const netErr = new Error("Tidak dapat terhubung ke server LacakIn. Periksa koneksi internet Anda atau tunggu proses failover selesai.");
+      netErr.status = 0;
+      netErr.code = "NETWORK_OFFLINE";
+      throw netErr;
     }
     throw err;
   } finally {

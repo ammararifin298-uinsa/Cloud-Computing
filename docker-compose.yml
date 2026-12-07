@@ -70,7 +70,7 @@ services:
     mem_limit: 256m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -91,7 +91,7 @@ services:
       REPLICATOR_PASSWORD: ${REPLICATOR_PASSWORD:-repl_dr_pass}
     volumes:
       - ./db/standby-entrypoint.sh:/standby-entrypoint.sh:ro
-    entrypoint: ["sh", "/standby-entrypoint.sh"]
+    entrypoint: [ "sh", "/standby-entrypoint.sh" ]
     depends_on:
       db-primary:
         condition: service_healthy
@@ -104,7 +104,7 @@ services:
     mem_limit: 256m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}" ]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -131,7 +131,7 @@ services:
     mem_limit: 96m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 5432 || exit 1"]
+      test: [ "CMD-SHELL", "nc -z 127.0.0.1 5432 || exit 1" ]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -168,7 +168,7 @@ services:
     mem_limit: 96m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}"]
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}" ]
       interval: 5s
       timeout: 3s
       retries: 6
@@ -205,7 +205,7 @@ services:
     mem_limit: 96m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}"]
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${POSTGRES_USER:-logistik} -d ${POSTGRES_DB:-logistik}" ]
       interval: 5s
       timeout: 3s
       retries: 6
@@ -234,7 +234,7 @@ services:
     mem_limit: 160m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -260,7 +260,7 @@ services:
     mem_limit: 160m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logistik} -d logistik_shard" ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -277,7 +277,7 @@ services:
       - no-new-privileges:true
     labels:
       autoheal: "true"
-    command: ["server", "/data", "--console-address", ":9001"]
+    command: [ "server", "/data", "--console-address", ":9001" ]
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-lacakin_minio}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-lacakin_minio_secret_2026}
@@ -290,7 +290,7 @@ services:
     mem_limit: 256m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:9000/minio/health/live >/dev/null || exit 1" ]
       interval: 10s
       timeout: 5s
       retries: 8
@@ -307,14 +307,14 @@ services:
       - no-new-privileges:true
     labels:
       autoheal: "true"
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    command: [ "redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru" ]
     networks:
       - backend_net
     cpus: 0.25
     mem_limit: 96m
     logging: *default-logging
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -328,7 +328,7 @@ services:
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
-    command: ["node", "src/trackingServer.js"]
+    command: [ "node", "src/trackingServer.js" ]
     environment:
       SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
@@ -359,7 +359,7 @@ services:
     cpus: 0.75
     mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1" ]
       interval: 8s
       timeout: 3s
       retries: 3
@@ -371,7 +371,7 @@ services:
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
-    command: ["node", "src/authServer.js"]
+    command: [ "node", "src/authServer.js" ]
     environment:
       SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
@@ -408,7 +408,7 @@ services:
     cpus: 0.50
     mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1" ]
       interval: 8s
       timeout: 3s
       retries: 3
@@ -420,7 +420,7 @@ services:
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
-    command: ["node", "src/mediaServer.js"]
+    command: [ "node", "src/mediaServer.js" ]
     environment:
       SERVER_ID: ${SERVER_ID:-srv1}
       APP_ENV: ${APP_ENV:-dev}
@@ -450,7 +450,7 @@ services:
     cpus: 0.50
     mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:8000/livez >/dev/null || exit 1" ]
       interval: 8s
       timeout: 3s
       retries: 3
@@ -489,7 +489,7 @@ services:
     mem_limit: 192m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/cdn-health >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/cdn-health >/dev/null || exit 1" ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -504,6 +504,7 @@ services:
       autoheal: "true"
     volumes:
       - ./nginx/gateway-vip.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8000:80"
       - "8080:80"
@@ -518,7 +519,7 @@ services:
     mem_limit: 64m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1" ]
       interval: 5s
       timeout: 2s
       retries: 3
@@ -534,6 +535,7 @@ services:
       autoheal: "true"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8001:80"
     depends_on:
@@ -554,7 +556,7 @@ services:
     mem_limit: 128m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1" ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -570,6 +572,7 @@ services:
       autoheal: "true"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8002:80"
     depends_on:
@@ -588,7 +591,7 @@ services:
     mem_limit: 128m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/livez >/dev/null || exit 1" ]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -615,7 +618,7 @@ services:
       - ./backup/restore.sh:/restore.sh:ro
       - ./backup/rclone.conf:/root/.config/rclone/rclone.conf:ro
       - ./backups:/backups
-    entrypoint: ["sh", "/backup.sh"]
+    entrypoint: [ "sh", "/backup.sh" ]
     depends_on:
       db-primary:
         condition: service_healthy
@@ -626,7 +629,7 @@ services:
     mem_limit: 256m
     logging: *default-logging
     healthcheck:
-      test: ["CMD-SHELL", "find /backups -name 'logistik_*.dump' -mmin -30 | grep -q ."]
+      test: [ "CMD-SHELL", "find /backups -name 'logistik_*.dump' -mmin -30 | grep -q ." ]
       interval: 60s
       timeout: 5s
       retries: 2

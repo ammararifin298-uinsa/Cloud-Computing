@@ -24,11 +24,12 @@ import PengirimanPage from "./pages/PengirimanPage.jsx";
 import ProfilPage from "./pages/ProfilPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import TarifPage from "./pages/TarifPage.jsx";
+import ErrorStatusPage from "./pages/ErrorStatusPage.tsx";
 
 function Guard({ roles, children }: { roles?: string[]; children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (roles && !hasRole(user, roles)) return <Navigate to="/" replace />;
+  if (!isAuthenticated) return <ErrorStatusPage code={401} reason="unauthenticated" />;
+  if (roles && !hasRole(user, roles)) return <ErrorStatusPage code={403} reason="role" />;
   return <>{children}</>;
 }
 
@@ -139,7 +140,7 @@ export default function App() {
               </Guard>
             }
           />
-          <Route path="*" element={<Navigate to="/lacak" replace />} />
+          <Route path="*" element={<ErrorStatusPage code={404} reason="not_found" />} />
         </Route>
       </Routes>
       <Toaster />

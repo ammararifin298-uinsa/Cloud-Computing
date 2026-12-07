@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Akses Diblokir (403) — LacakIn</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.92) 0%, rgba(219,234,254,0.88) 38%, rgba(37,99,235,0.5) 78%, rgba(10,27,78,0.94) 100%), linear-gradient(135deg, #1b5be0, #0c2d7a);
+      display: flex; align-items: center; justify-content: center; padding: 20px; color: #0f172a;
+    }
+    .card {
+      width: 100%; max-width: 480px; background: rgba(255,255,255,0.96);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 24px;
+      padding: 32px 28px; text-align: center;
+      box-shadow: 0 24px 60px rgba(7, 25, 70, 0.24);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 18px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+    .brand-name { font-size: 20px; font-weight: 800; color: #0b1f52; text-align: left; line-height: 1.1; }
+    .brand-sub { font-size: 11px; font-weight: 600; color: #64748b; text-align: left; }
+    .shield {
+      width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px;
+      background: #ffe4e6; color: #be123c; display: flex; align-items: center; justify-content: center;
+    }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 12px;
+    }
+    h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+    p { font-size: 13.5px; color: #475569; line-height: 1.6; margin-bottom: 18px; }
+    .note {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 14px; font-size: 12px; color: #475569; margin-bottom: 22px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 18px; border-radius: 12px; font-size: 13px; font-weight: 800;
+      text-decoration: none; transition: transform 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(90deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28); }
+    .btn-secondary { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .foot { margin-top: 22px; padding-top: 14px; border-top: 1px solid #f1f5f9; font-size: 11px; font-weight: 600; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="brand-icon">L</div>
+      <div>
+        <div class="brand-name">LacakIn</div>
+        <div class="brand-sub">Logistics dan Tracking System</div>
+      </div>
+    </div>
+    <div class="shield" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+      </svg>
+    </div>
+    <div class="badge">Proteksi WAF dan Honeypot &middot; 403</div>
+    <h1>Akses Diblokir oleh Sistem Keamanan</h1>
+    <p>Permintaan Anda dihentikan otomatis oleh Edge WAF LacakIn karena mengakses direktori terlarang atau mengandung pola permintaan yang tidak diizinkan.</p>
+    <div class="note">Aktivitas ini tercatat pada log keamanan LacakIn. Silakan kembali menggunakan halaman resmi aplikasi.</div>
+    <div class="actions">
+      <a class="btn btn-primary" href="/beranda">Kembali ke Beranda</a>
+      <a class="btn btn-secondary" href="/login">Halaman Login</a>
+    </div>
+    <div class="foot">LacakIn Edge Security &middot; PastiIn Sampainya, TenangIn Hatinya.</div>
+  </div>
+</body>
+</html>
