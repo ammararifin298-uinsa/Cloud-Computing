@@ -1558,32 +1558,32 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
             <a
               href="https://wa.me/6281234567890"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 p-2.5 no-underline transition-colors"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 px-3.5 py-2.5 no-underline transition-colors"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
                 <FiMessageCircle className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-extrabold text-slate-900">WhatsApp</div>
-                <div className="text-[10.5px] font-semibold text-slate-600 truncate">0812-3456-7890</div>
+                <div className="text-xs font-extrabold text-slate-900">WhatsApp</div>
+                <div className="text-[11.5px] font-semibold text-slate-600">0812-3456-7890</div>
               </div>
             </a>
 
             <a
               href="mailto:support@lacakin.id"
-              className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 p-2.5 no-underline transition-colors"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 px-3.5 py-2.5 no-underline transition-colors"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
                 <FiMail className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-extrabold text-slate-900">Email</div>
-                <div className="text-[10.5px] font-semibold text-slate-600 truncate">support@lacakin.id</div>
+                <div className="text-xs font-extrabold text-slate-900">Email</div>
+                <div className="text-[11.5px] font-semibold text-slate-600 break-all">support@lacakin.id</div>
               </div>
             </a>
           </div>
