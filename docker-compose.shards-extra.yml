@@ -18,7 +18,7 @@ services:
       POSTGRES_DB: logistik_shard
     volumes:
       - pgdata_shard_3:/var/lib/postgresql/data
-      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+      - ./infra/db/sharding/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
     networks:
       - backend_net
     cpus: 0.40
@@ -43,7 +43,7 @@ services:
       POSTGRES_DB: logistik_shard
     volumes:
       - pgdata_shard_4:/var/lib/postgresql/data
-      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+      - ./infra/db/sharding/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
     networks:
       - backend_net
     cpus: 0.40
@@ -68,7 +68,7 @@ services:
       POSTGRES_DB: logistik_shard
     volumes:
       - pgdata_shard_5:/var/lib/postgresql/data
-      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+      - ./infra/db/sharding/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
     networks:
       - backend_net
     cpus: 0.40

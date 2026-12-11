@@ -16,7 +16,7 @@ services:
   db-primary:
     volumes:
       - pgdata_primary:/var/lib/postgresql/data
-      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+      - ./infra/db/replication/standby-pg.sh:/standby-pg.sh:ro
     environment:
       UPSTREAM_HOST: ${SERVER_1_IP:?Set SERVER_1_IP ke alamat IP LAN Laptop 1}
       UPSTREAM_PORT: 5432
@@ -29,7 +29,7 @@ services:
   db-shard-1:
     volumes:
       - pgdata_shard_1:/var/lib/postgresql/data
-      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+      - ./infra/db/replication/standby-pg.sh:/standby-pg.sh:ro
     environment:
       UPSTREAM_HOST: ${SERVER_1_IP}
       UPSTREAM_PORT: 5433
@@ -43,7 +43,7 @@ services:
   db-shard-2:
     volumes:
       - pgdata_shard_2:/var/lib/postgresql/data
-      - ./failover/standby-pg.sh:/standby-pg.sh:ro
+      - ./infra/db/replication/standby-pg.sh:/standby-pg.sh:ro
     environment:
       UPSTREAM_HOST: ${SERVER_1_IP}
       UPSTREAM_PORT: 5434
@@ -73,7 +73,7 @@ services:
       - backend_net
 
   minio-mirror:
-    build: ./backup
+    build: ./infra/backup
     container_name: lacakin-${SERVER_ID:-srv2}-08-minio-mirror-1
     restart: unless-stopped
     security_opt:
@@ -121,7 +121,7 @@ services:
       CHECK_INTERVAL: 5
       FAIL_THRESHOLD: 2
     volumes:
-      - ./failover/watchdog-server2.sh:/watchdog-server2.sh:ro
+      - ./infra/db/replication/watchdog-server2.sh:/watchdog-server2.sh:ro
     entrypoint: ["sh", "/watchdog-server2.sh"]
     depends_on:
       - db-primary

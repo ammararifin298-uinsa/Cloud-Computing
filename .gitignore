@@ -7,7 +7,7 @@ backups/
 # Environment secrets (keep .env.example tracked)
 .env
 .env.local
-backup/rclone.conf
+infra/backup/rclone.conf
 
 # Node.js dependencies
 node_modules/
@@ -24,9 +24,11 @@ loadtest/results/*-raw.csv
 # Local AI skill caches (keep .antigravity/rules.md tracked)
 .agents/
 .codex/
+.skills_ref/
 
-# Local cover assets & OS/editor files
-docs/logo_uinsa/
+# Local cover assets, archived old docs, personal reference PDF & OS/editor files
+docs/diagrams/logo_uinsa/
+docs/archive/
 .DS_Store
 Thumbs.db
 *.tmp

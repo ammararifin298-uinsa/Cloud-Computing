@@ -40,30 +40,7 @@ services:
       REPLICATOR_PASSWORD: ${REPLICATOR_PASSWORD:-repl_dr_pass}
     volumes:
       - pgdata_primary:/var/lib/postgresql/data
-      - ./db/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./db/02-init-primary.sh:/docker-entrypoint-initdb.d/02-init-primary.sh:ro
-      - ./db/03-wilayah-jatim.sql:/docker-entrypoint-initdb.d/03-wilayah-jatim.sql:ro
-      - ./db/04-bdl-upgrade.sql:/docker-entrypoint-initdb.d/04-bdl-upgrade.sql:ro
-      - ./db/05-wilayah-jatim-detail.sql:/docker-entrypoint-initdb.d/05-wilayah-jatim-detail.sql:ro
-      - ./db/06-layanan-kargo.sql:/docker-entrypoint-initdb.d/06-layanan-kargo.sql:ro
-      - ./db/07-kendaraan-kurir.sql:/docker-entrypoint-initdb.d/07-kendaraan-kurir.sql:ro
-      - ./db/08-courier-documents-review.sql:/docker-entrypoint-initdb.d/08-courier-documents-review.sql:ro
-      - ./db/09-pegawai-hr-profile.sql:/docker-entrypoint-initdb.d/09-pegawai-hr-profile.sql:ro
-      - ./db/10-dummy-7days.sql:/docker-entrypoint-initdb.d/10-dummy-7days.sql:ro
-      - ./db/11-sync-legacy-data.sql:/docker-entrypoint-initdb.d/11-sync-legacy-data.sql:ro
-      - ./db/12-resi-lck-package-type.sql:/docker-entrypoint-initdb.d/12-resi-lck-package-type.sql:ro
-      - ./db/13-sync-locations-jatim.sql:/docker-entrypoint-initdb.d/13-sync-locations-jatim.sql:ro
-      - ./db/14-fill-all-missing-fields.sql:/docker-entrypoint-initdb.d/14-fill-all-missing-fields.sql:ro
-      - ./db/15-dummy-courier-applications.sql:/docker-entrypoint-initdb.d/15-dummy-courier-applications.sql:ro
-      - ./db/16-dummy-pegawai-status.sql:/docker-entrypoint-initdb.d/16-dummy-pegawai-status.sql:ro
-      - ./db/17-complete-38-cities-hubs.sql:/docker-entrypoint-initdb.d/17-complete-38-cities-hubs.sql:ro
-      - ./db/18-status-dipickup-and-proofs.sql:/docker-entrypoint-initdb.d/18-status-dipickup-and-proofs.sql:ro
-      - ./db/19-sameday-all-cities.sql:/docker-entrypoint-initdb.d/19-sameday-all-cities.sql:ro
-      - ./db/20-security-audit-log.sql:/docker-entrypoint-initdb.d/20-security-audit-log.sql:ro
-      - ./db/21-db-role-and-pii-hardening.sql:/docker-entrypoint-initdb.d/21-db-role-and-pii-hardening.sql:ro
-      - ./db/22-employee-bank-book-doc.sql:/docker-entrypoint-initdb.d/22-employee-bank-book-doc.sql:ro
-      - ./db/23-sync-seed-alignment.sql:/docker-entrypoint-initdb.d/23-sync-seed-alignment.sql:ro
-      - ./db/24-auto-hash-sharding.sql:/docker-entrypoint-initdb.d/24-auto-hash-sharding.sql:ro
+      - ./infra/db/migrations:/docker-entrypoint-initdb.d:ro
     networks:
       - backend_net
     cpus: 0.75
@@ -90,7 +67,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-logistik}
       REPLICATOR_PASSWORD: ${REPLICATOR_PASSWORD:-repl_dr_pass}
     volumes:
-      - ./db/standby-entrypoint.sh:/standby-entrypoint.sh:ro
+      - ./infra/db/replication/standby-entrypoint.sh:/standby-entrypoint.sh:ro
     entrypoint: [ "sh", "/standby-entrypoint.sh" ]
     depends_on:
       db-primary:
@@ -119,7 +96,7 @@ services:
     labels:
       autoheal: "true"
     volumes:
-      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./infra/pooling/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     depends_on:
       db-primary:
         condition: service_healthy
@@ -227,7 +204,7 @@ services:
       POSTGRES_DB: logistik_shard
     volumes:
       - pgdata_shard_1:/var/lib/postgresql/data
-      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+      - ./infra/db/sharding/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
     networks:
       - backend_net
     cpus: 0.40
@@ -253,7 +230,7 @@ services:
       POSTGRES_DB: logistik_shard
     volumes:
       - pgdata_shard_2:/var/lib/postgresql/data
-      - ./db/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
+      - ./infra/db/sharding/shard-init.sql:/docker-entrypoint-initdb.d/01-shard-init.sql:ro
     networks:
       - backend_net
     cpus: 0.40
@@ -269,7 +246,7 @@ services:
   # 2. OBJECT STORAGE TIER (MinIO — Dedicated strictly to application media)
   # =========================================================================
   minio:
-    build: ./minio
+    build: ./infra/storage
     image: lacakin-minio:2.0
     container_name: lacakin-${SERVER_ID:-srv1}-05-minio-1
     restart: unless-stopped
@@ -324,7 +301,7 @@ services:
   # =========================================================================
   04-tracking:
     <<: *ms-security
-    build: ./backend
+    build: ./apps/backend
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
@@ -367,7 +344,7 @@ services:
 
   04-auth:
     <<: *ms-security
-    build: ./backend
+    build: ./apps/backend
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
@@ -416,7 +393,7 @@ services:
 
   04-media:
     <<: *ms-security
-    build: ./backend
+    build: ./apps/backend
     image: lacakin-backend:2.0
     deploy:
       replicas: 2
@@ -435,7 +412,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-lacakin-media}
       CDN_PUBLIC_URL: ${CDN_PUBLIC_URL:-http://localhost:8080}
     volumes:
-      - ./frontend/public/images:/app/static-images:ro
+      - ./apps/frontend/public/images:/app/static-images:ro
     expose:
       - "8000"
     depends_on:
@@ -471,8 +448,8 @@ services:
     tmpfs:
       - /var/cache/nginx:size=128m,mode=0755
     volumes:
-      - ./nginx/cdn.conf:/etc/nginx/nginx.conf:ro
-      - ./frontend:/usr/share/nginx/frontend:ro
+      - ./infra/gateway/cdn.conf:/etc/nginx/nginx.conf:ro
+      - ./apps/frontend:/usr/share/nginx/frontend:ro
     expose:
       - "80"
     depends_on:
@@ -503,8 +480,8 @@ services:
     labels:
       autoheal: "true"
     volumes:
-      - ./nginx/gateway-vip.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
+      - ./infra/gateway/gateway-vip.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/gateway/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8000:80"
       - "8080:80"
@@ -534,8 +511,8 @@ services:
     labels:
       autoheal: "true"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
+      - ./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/gateway/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8001:80"
     depends_on:
@@ -571,8 +548,8 @@ services:
     labels:
       autoheal: "true"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/error-pages:/usr/share/nginx/error-pages:ro
+      - ./infra/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/gateway/error-pages:/usr/share/nginx/error-pages:ro
     ports:
       - "8002:80"
     depends_on:
@@ -600,7 +577,7 @@ services:
   # 5. DR BACKUP & AUTO-HEALING TIER (Isolated from MinIO)
   # =========================================================================
   backup:
-    build: ./backup
+    build: ./infra/backup
     container_name: lacakin-${SERVER_ID:-srv1}-08-backup-1
     restart: unless-stopped
     security_opt:
@@ -614,9 +591,9 @@ services:
       BACKUP_INTERVAL: ${BACKUP_INTERVAL:-900}
       RCLONE_REMOTE: ${RCLONE_REMOTE:-}
     volumes:
-      - ./backup/backup.sh:/backup.sh:ro
-      - ./backup/restore.sh:/restore.sh:ro
-      - ./backup/rclone.conf:/root/.config/rclone/rclone.conf:ro
+      - ./infra/backup/backup.sh:/backup.sh:ro
+      - ./infra/backup/restore.sh:/restore.sh:ro
+      - ./infra/backup/rclone.conf:/root/.config/rclone/rclone.conf:ro
       - ./backups:/backups
     entrypoint: [ "sh", "/backup.sh" ]
     depends_on:

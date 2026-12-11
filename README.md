@@ -1,10 +1,10 @@
-# LacakIn (`logistik-dr`) — Sistem Logistik High Availability, Auto-Sharding, Multi-Edge CDN, & DR 2-Server
+# LacakIn (`logistik-dr`) - Sistem Logistik High Availability, Auto-Sharding, Multi-Edge CDN, dan DR 2-Server
 
-> **Tugas Terstruktur Cloud Computing — Kelompok 6**  
+> **Ujian Akhir Semester Cloud Computing - Kelompok 6 (UIN Sunan Ampel Surabaya)**  
 > **Dosen Pengampu:** Dr. Moch Yasin, S.Kom., M.Kom., M.B.A., MTCNA., CDCP  
-> **Studi Kasus:** Dashboard Logistik dan Rantai Pasok (*Supply Chain*) Wilayah Jawa Timur (38 Kabupaten/Kota, 38 Hub)
+> **Studi Kasus:** Sistem Manajemen Logistik dan Pelacakan Paket Wilayah Jawa Timur (38 Kabupaten/Kota, 666 Kecamatan, 54 Gerai dan Hub)
 
-**LacakIn v2.6.0** adalah sistem logistik end-to-end berbasis **Microservices**, **Multi-Server Stateless Login (Redis)**, **Horizontal Auto-Scaling**, **Multi-Edge CDN di depan MinIO S3 Object Storage**, **Sharding Database Otomatis (PostgreSQL 16 `HASH` + `postgres_fdw`)**, **Edge WAF + Honeypot**, dan **Synchronous Failover 2 Laptop Tanpa Kehilangan Data (`RPO = 0`)**.
+**LacakIn** adalah platform logistik end-to-end berbasis **Microservices**, **Multi-Server Stateless Login (Redis)**, **Horizontal Auto-Scaling**, **Multi-Edge CDN di depan MinIO S3 Object Storage**, **Dynamic Hash Sharding Database Otomatis (PostgreSQL 16 `HASH` + `postgres_fdw`)**, **Edge WAF + Honeypot**, dan **Synchronous Failover 2 Perangkat Tanpa Kehilangan Data (`RPO = 0`, `RTO <= 10 detik`)**.
 
 ---
 
@@ -22,15 +22,15 @@
 
 ## 2. Kesesuaian Desain vs Implementasi (5 Pilar Utama Cloud Computing)
 
-Halaman interaktif **Desain Bersebelahan dengan Implementasi Live** dapat dibuka langsung di **`http://localhost:8000/arsitektur`** (dan versi cetak A3 di [`docs/arsitektur-final-onpremise-lacakin.html`](docs/arsitektur-final-onpremise-lacakin.html)).
+Halaman interaktif **Desain Bersebelahan dengan Implementasi Live** dapat dibuka langsung di **`http://localhost:8000/arsitektur`**, dan Laporan Final lengkap tersedia di [`docs/pdf/Laporan_Final_UAS_LacakIn_Kelompok_6.pdf`](docs/pdf/Laporan_Final_UAS_LacakIn_Kelompok_6.pdf) serta [`docs/docx/Laporan_Final_UAS_LacakIn_Kelompok_6.docx`](docs/docx/Laporan_Final_UAS_LacakIn_Kelompok_6.docx).
 
 | No | Pilar Cloud Computing | Desain Arsitektur | Implementasi Nyata & Pembuktian Live |
 | :-: | :--- | :--- | :--- |
-| **1** | **Login Multi-Server** | Stateless Auth Worker (`2→10`) + Sesi terpusat di **Redis Primary/Replica** | `lacakin-auth-service-1..2` berbagi sesi `lacakin:sess:<uid>` di `lacakin-redis`; header `X-App-Node` membuktikan sesi tetap hidup meski salah satu node dimatikan. |
-| **2** | **Auto-Scale** | Scale-out otomatis App (`2→10`), CDN (`2→6`), & Read DB (`2→20`) berbasis beban CPU | [`loadtest/autoscaler.ps1`](loadtest/autoscaler.ps1) memantau `docker stats` tiap 5 detik (`CPU > 65%` scale-up, `< 20%` scale-down); Nginx & HAProxy menemukan replika baru tanpa restart. |
-| **3** | **CDN Distribution + Object Storage** | Multi-Edge Nginx Cache (`2→6` PoP) menarik seluruh gambar dari **MinIO S3** | `lacakin-cdn-1` & `lacakin-cdn-2` menyajikan `/uploads/*` (536 foto bukti/dokumen) **dan** `/images/*` (21 gambar UI/banner) langsung dari bucket `lacakin-media` di `lacakin-minio` (`X-Origin-Storage: minio-s3`, `X-CDN-Edge`, `X-Cache-Status: MISS → HIT`). |
-| **4** | **Sharding Database Otomatis** | Partisi horizontal otomatis berdasarkan `hash(kode_resi)` ke beberapa node DB fisik | PostgreSQL 16 Declarative `PARTITION BY HASH(code)` + `postgres_fdw` ([`db/24-auto-hash-sharding.sql`](db/24-auto-hash-sharding.sql)) secara otomatis memecah resi & event ke kontainer fisik `lacakin-db-shard-1` (`REM 0`) dan `lacakin-db-shard-2` (`REM 1`). |
-| **5** | **Failover 2 Laptop Tanpa Kehilangan Data (`RPO = 0`)** | Server 1 (Aktif) ↔ Kabel LAN Sync WAL + Redis Replica + MinIO Mirror ↔ Server 2 (Siaga + Watchdog 5s) | `synchronous_commit = on` + `synchronous_standby_names = 'ANY 1 (*)'` menjamin **RPO = 0 byte**; [`docker-compose.laptop-a.yml`](docker-compose.laptop-a.yml), [`docker-compose.laptop-b.yml`](docker-compose.laptop-b.yml), dan [`failover/watchdog-server2.sh`](failover/watchdog-server2.sh) otomatis mem-promote DB, Shard 1–2, & Redis saat Laptop 1 mati. |
+| **1** | **Login Multi-Server (Stateless)** | Stateless Auth Worker (`2→10`) + Sesi terpusat di **Redis Primary/Replica** | `lacakin-srv1-04-auth-1..5` berbagi sesi `lacakin:sess:<uid>` di `05-redis-1`; mematikan worker 1-2 lalu menyalakan worker 4-5 tetap login (`HTTP 200 OK`, zero-logout). |
+| **2** | **Auto-Scale Horizontal** | Scale-out otomatis App (`2→10`), CDN (`2→6`), dan Read DB (`2→20`) berbasis beban CPU | [`loadtest/autoscaler.ps1`](loadtest/autoscaler.ps1) memantau `docker stats` tiap 5 detik (otomatis `scale_up` saat beban k6 tinggi dan `scale_down` saat beban turun); Nginx dan HAProxy menemukan replika baru tanpa restart. |
+| **3** | **CDN Distribution + Object Storage** | Multi-Edge Nginx Cache (`2→6` PoP) menarik 100% gambar dari **MinIO S3** | `03-cdn-1` dan `03-cdn-2` menyajikan 100% media dari bucket `lacakin-media` di `05-minio-1` (22 gambar statis termasuk `/logo.svg` dan 332 bukti foto `/uploads/*`) dengan header `X-Origin-Storage: minio-s3`, `X-CDN-Edge`, `X-Cache-Status: MISS → HIT`. |
+| **4** | **Dynamic Hash Sharding** | Partisi horizontal otomatis berdasarkan `hash(kode_resi)` ke beberapa node DB fisik | PostgreSQL 16 Declarative `PARTITION BY HASH(code)` + `postgres_fdw` ([`infra/db/migrations/04-hash-sharding.sql`](infra/db/migrations/04-hash-sharding.sql)) mendukung ekspansi dan reduksi shard (`2 → 3 → 2`) secara atomik via [`infra/db/sharding/expand-shards.ps1`](infra/db/sharding/expand-shards.ps1) tanpa kehilangan data. |
+| **5** | **Failover 2 Perangkat (`RPO = 0`)** | Server 1 (Laptop 1 Aktif) ↔ LAN Sync WAL + Redis Replica + MinIO Mirror ↔ Server 2 (PC 2 Siaga + Watchdog 5s) | `synchronous_commit = on` + `synchronous_standby_names = 'ANY 1 (*)'` menjamin **RPO = 0 byte**; [`docker-compose.laptop-a.yml`](docker-compose.laptop-a.yml), [`docker-compose.laptop-b.yml`](docker-compose.laptop-b.yml), dan [`infra/db/replication/watchdog-server2.sh`](infra/db/replication/watchdog-server2.sh) otomatis mem-promote DB, Shard 1-2, dan Redis dalam 10 detik saat Server 1 mati. |
 
 ---
 
@@ -42,10 +42,10 @@ flowchart TB
     VIP["Titik Masuk Tunggal · DNS lacakin.lokal (:8000 Utama / :8001 Failover)\nMenunjuk ke Server 1 (Aktif) · Otomatis beralih ke Server 2 saat Server 1 mati"]
     Client --> VIP
 
-    subgraph S1["SERVER 1 · UTAMA (Laptop 1 — Aktif · 21 Kontainer Dasar · Maks 8,25 vCPU / 3,45 GB RAM)"]
-        LB1["WAF + Honeypot + Load Balancer\nlacakin-lb-1 & lb-2 (2x 0,5c · 128M)"]
-        CDN1["Multi-Edge CDN + React SPA\nlacakin-cdn-1..6 (0,5c · 192M/node)"]
-        S3_1[("MinIO S3 Origin\nlacakin-minio (0,5c · 256M)\n557 gambar /uploads & /images")]
+    subgraph S1["SERVER 1 · UTAMA (Laptop 1 — Aktif · 23 Kontainer Dasar)"]
+        LB1["WAF + Honeypot + Load Balancer\n02-waf-lb-1 & lb-2 (2x 0,5c · 128M)"]
+        CDN1["Multi-Edge CDN + React SPA\n03-cdn-1..6 (0,35c · 96M/node)"]
+        S3_1[("MinIO S3 Origin\n05-minio-1 (0,5c · 256M)\n22 statis + 332 uploads")]
         AUTH1["Login Server Stateless\nauth-service 1..10 (0,5c · 256M)"]
         RED1[("Redis PRIMARY\nlacakin-redis (0,25c · 96M)\nSesi + Cache Referensi")]
         APP1["Backend Microservices\ntracking 1..10 & media 1..10"]
@@ -86,7 +86,7 @@ flowchart TB
 ### A. Menyalakan Sistem (1 Laptop / Mode Standar)
 ```powershell
 Copy-Item .env.example .env
-npm --prefix frontend run build
+npm --prefix apps/frontend run build
 docker compose up -d --build
 docker compose ps
 ```
@@ -106,14 +106,14 @@ Buka **`http://localhost:8000/arsitektur`** untuk melihat **Desain Bersebelahan 
 
 ### C. Menghubungkan Backup Otomatis ke Google Drive (`rclone`)
 ```powershell
-.\backup\setup-gdrive.ps1
+.\infra\backup\setup-gdrive.ps1
 ```
-*(Membuka OAuth Google Drive di browser, menyimpan token secara lokal di `backup/rclone.conf` yang sudah masuk `.gitignore`, lalu menyinkronkan `.dump` Primary + tiap Shard ke folder `LacakIn-Backups` dengan retensi 30 hari).*
+*(Membuka OAuth Google Drive di browser, menyimpan token secara lokal di `infra/backup/rclone.conf` yang sudah masuk `.gitignore`, lalu menyinkronkan `.dump` Primary + tiap Shard ke folder `LacakIn-Backups` dengan retensi 30 hari).*
 
 ### D. Perintah Verifikasi Cepat via Terminal (PowerShell)
 ```powershell
 # 1. Unit Test Backend (6/6)
-npm --prefix backend test
+npm --prefix apps/backend test
 
 # 2. Bukti Multi-Edge CDN + Origin MinIO S3 (/images/* & /uploads/*)
 1..4 | ForEach-Object { curl.exe -s -I "http://localhost:8000/images/hero-delivery-van.webp" | Select-String "X-Origin-Storage|X-CDN-Edge|X-Cache-Status" }

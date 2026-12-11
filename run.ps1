@@ -8,7 +8,7 @@ Write-Host "   SISTEM KONTROL CLOUD COMPUTING LACAKIN v2 (KELOMPOK 6) " -Foregro
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "1. Nyalakan Semua Sistem (2 LB + 3 Microservices + PgBouncer + HAProxy + DB + MinIO + CDN + Backup + Autoheal)"
 Write-Host "2. Scale Database Read Replica (contoh: 3, 19 [20 DB total], atau 29 [30 DB total])"
-Write-Host "3. Jalankan Uji Otomatis Disaster Recovery Kelompok 6 (backup/dr-test.ps1)"
+Write-Host "3. Jalankan Uji Otomatis Disaster Recovery Kelompok 6 (infra/backup/dr-test.ps1)"
 Write-Host "4. Jalankan Pengawas Auto-Scaler Microservices 1..10 Node (loadtest/autoscaler.ps1)"
 Write-Host "5. Uji Stress Test k6 — Tracking Microservice (stress.js)"
 Write-Host "6. Uji Stress Test k6 — Auth Microservice & Rate Limit 429 (auth-stress.js)"
@@ -24,7 +24,7 @@ $pilihan = Read-Host "Pilih menu [0-10]"
 switch ($pilihan) {
     "1" {
         Write-Host "`nMembangun frontend React & menyalakan seluruh container..." -ForegroundColor Yellow
-        npm --prefix frontend run build
+        npm --prefix apps/frontend run build
         docker compose up -d --build
         docker compose ps
     }
@@ -37,7 +37,7 @@ switch ($pilihan) {
     }
     "3" {
         Write-Host "`nMenjalankan Simulasi & Pengukuran Disaster Recovery Kelompok 6..." -ForegroundColor Yellow
-        powershell -ExecutionPolicy Bypass -File .\backup\dr-test.ps1
+        powershell -ExecutionPolicy Bypass -File .\infra\backup\dr-test.ps1
     }
     "4" {
         Write-Host "`nMenjalankan Auto-Scaler Microservices (1..10 Node)..." -ForegroundColor Yellow
