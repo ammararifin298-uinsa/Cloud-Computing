@@ -2,9 +2,12 @@
 
 > **Ujian Akhir Semester Cloud Computing - Kelompok 6 (UIN Sunan Ampel Surabaya)**  
 > **Dosen Pengampu:** Dr. Moch Yasin, S.Kom., M.Kom., M.B.A., MTCNA., CDCP  
-> **Studi Kasus:** Sistem Manajemen Logistik dan Pelacakan Paket Wilayah Jawa Timur (38 Kabupaten/Kota, 666 Kecamatan, 54 Gerai dan Hub)
+> **Studi Kasus:** Sistem Manajemen Logistik dan Pelacakan Paket Wilayah Jawa Timur (38 Kabupaten/Kota, 666 Kecamatan, 54 Gerai dan Hub)  
+> **Video Demo UAS:** [YouTube - Demonstrasi 5 Skenario UAS LacakIn](https://www.youtube.com/watch?v=kU90xqx5ND0) | **Laporan Final:** [PDF](docs/pdf/Laporan_Final_UAS_LacakIn_Kelompok_6.pdf) · [DOCX](docs/docx/Laporan_Final_UAS_LacakIn_Kelompok_6.docx) · [Panduan Testing UAS](docs/markdown/PANDUAN_TESTING_UAS.md)
 
-**LacakIn** adalah platform logistik end-to-end berbasis **Microservices**, **Multi-Server Stateless Login (Redis)**, **Horizontal Auto-Scaling**, **Multi-Edge CDN di depan MinIO S3 Object Storage**, **Dynamic Hash Sharding Database Otomatis (PostgreSQL 16 `HASH` + `postgres_fdw`)**, **Edge WAF + Honeypot**, dan **Synchronous Failover 2 Perangkat Tanpa Kehilangan Data (`RPO = 0`, `RTO <= 10 detik`)**.
+**LacakIn** adalah platform logistik end-to-end berbasis **Microservices**, **Multi-Server Stateless Login (Redis)**, **Horizontal Auto-Scaling**, **Multi-Edge CDN di depan MinIO S3 Object Storage**, **Dynamic Hash Sharding Database Otomatis (PostgreSQL 16 `HASH` + `postgres_fdw`)**, **Edge WAF + Honeypot + Anti-Enumeration**, dan **Synchronous Failover 2 Perangkat Tanpa Kehilangan Data (`RPO = 0`, `RTO <= 10 detik`)**.
+
+![Tampilan Dashboard Utama Superadmin LacakIn](docs/diagrams/screenshots/web-dashboard.png)
 
 ---
 
@@ -34,26 +37,28 @@ Halaman interaktif **Desain Bersebelahan dengan Implementasi Live** dapat dibuka
 
 ---
 
-## 3. Diagram Arsitektur 2-Server (On-Premise HA, Sharding, & DR)
+## 3. Diagram Arsitektur 2-Server (On-Premise HA, Sharding, dan DR)
+
+![Diagram Arsitektur Cloud Enterprise Final LacakIn](docs/diagrams/diagram-arsitektur-cloud-lacakin.png)
 
 ```mermaid
 flowchart TB
-    Client["Pengguna · Browser (Publik & Pegawai 5 Role)"]
-    VIP["Titik Masuk Tunggal · DNS lacakin.lokal (:8000 Utama / :8001 Failover)\nMenunjuk ke Server 1 (Aktif) · Otomatis beralih ke Server 2 saat Server 1 mati"]
+    Client["Pengguna · Browser (Publik dan Pegawai 5 Role)"]
+    VIP["Single Entry Point · 01-gateway-vip-1 (:8000)\nMengarahkan ke Server 1 (Aktif) · Otomatis beralih ke Server 2 saat Server 1 mati"]
     Client --> VIP
 
-    subgraph S1["SERVER 1 · UTAMA (Laptop 1 — Aktif · 23 Kontainer Dasar)"]
-        LB1["WAF + Honeypot + Load Balancer\n02-waf-lb-1 & lb-2 (2x 0,5c · 128M)"]
+    subgraph S1["SERVER 1 · PRIMARY (Laptop 1 - Aktif · 23 Kontainer Dasar)"]
+        LB1["WAF + Honeypot + Load Balancer\n02-waf-lb-1 dan 02-waf-lb-2 (2x 0,5c · 128M)"]
         CDN1["Multi-Edge CDN + React SPA\n03-cdn-1..6 (0,35c · 96M/node)"]
         S3_1[("MinIO S3 Origin\n05-minio-1 (0,5c · 256M)\n22 statis + 332 uploads")]
-        AUTH1["Login Server Stateless\nauth-service 1..10 (0,5c · 256M)"]
-        RED1[("Redis PRIMARY\nlacakin-redis (0,25c · 96M)\nSesi + Cache Referensi")]
-        APP1["Backend Microservices\ntracking 1..10 & media 1..10"]
-        POOL1["PgBouncer RW/RO + HAProxy\n+ PostgreSQL HASH(code) Shard Router"]
-        DBP1[("DB Coordinator Primary\n+ 2..20 Read Replicas")]
-        SH1_A[("Shard 1 Primary\nlacakin-db-shard-1 (0,4c · 160M)")]
-        SH2_A[("Shard 2 Primary\nlacakin-db-shard-2 (0,4c · 160M)")]
-        BKP1["Backup Worker (pg_dump tiap shard)\nLokal 24j + rclone GDrive 30h"]
+        AUTH1["Login Server Stateless\n04-auth-1..10 (0,5c · 256M)"]
+        RED1[("Redis PRIMARY\n05-redis-1 (0,25c · 96M)\nShared Session + Cache")]
+        APP1["Backend Microservices\n04-tracking-1..10 dan 04-media-1..10"]
+        POOL1["06-pgbouncer-rw/ro + 06-haproxy-db\n+ PostgreSQL HASH(code) Shard Router"]
+        DBP1[("07-db-primary-1\n+ 07-db-replica-1..20")]
+        SH1_A[("Shard 1 Primary\n07-db-shard-1 (0,4c · 160M)")]
+        SH2_A[("Shard 2 Primary\n07-db-shard-2 (0,4c · 160M)")]
+        BKP1["08-backup-1 + 08-autoheal-1\npg_dump SHA-256 + rclone GDrive 30h"]
 
         LB1 --> CDN1 -->|"proxy_cache MISS->HIT"| S3_1
         LB1 --> AUTH1 & APP1
@@ -63,29 +68,41 @@ flowchart TB
         DBP1 & SH1_A & SH2_A -.-> BKP1
     end
 
-    subgraph S2["SERVER 2 · CADANGAN (Laptop 2 — Hot Standby · Salinan Lengkap Server 1)"]
+    subgraph S2["SERVER 2 · STANDBY DR (PC 2 - Hot Standby · 25 Kontainer)"]
         LB2_S["WAF + Honeypot + LB Siaga"]
-        CDN2["Multi-Edge CDN + MinIO Replica"]
+        CDN2["Multi-Edge CDN + 08-minio-mirror-1"]
         RED2[("Redis REPLICA\nREPLICAOF Server 1")]
-        DBP2[("DB Coord + Shard 1..2 REPLICA\nSync Streaming WAL (RPO = 0)")]
-        WD2["Watchdog Failover (0,25c · 64M)\nCek Server 1 tiap 5 detik -> Auto-Promote"]
+        DBP2[("DB Primary + Shard 1..2 REPLICA\nSync Streaming WAL (RPO = 0)")]
+        WD2["08-watchdog-failover-1 (0,25c · 64M)\nCek Server 1 tiap 5 detik -> Auto-Promote 10s"]
     end
 
     VIP --> LB1
     VIP -.->|"Failover saat Server 1 mati"| LB2_S
     RED1 -.->|"LAN: Replikasi Sesi Redis"| RED2
     DBP1 & SH1_A & SH2_A -.->|"LAN: Sync WAL (RPO = 0)"| DBP2
-    S3_1 -.->|"LAN: Mirror Media"| CDN2
+    S3_1 -.->|"LAN: Mirror Media 5s"| CDN2
     WD2 -.->|"Ping 5s -> pg_promote + REPLICAOF NO ONE"| DBP2 & RED2
 ```
 
 ---
 
-## 4. Cara Menjalankan & Menguji 5 Pilar
+## 4. Struktur Direktori Monorepo
+
+| Direktori | Isi Utama | Keterangan |
+| :--- | :--- | :--- |
+| [`apps/`](apps/) | `backend/`, `frontend/` | 3 Express.js Microservices (`auth`, `tracking`, `media`), unit test (`6/6 pass`), dan React 19 + TypeScript + Tailwind CSS v4 SPA. |
+| [`infra/`](infra/) | `db/`, `backup/`, `gateway/`, `pooling/`, `storage/` | 4 skrip inisialisasi SQL bersih (`01-schema.sql`, `02-init-primary.sh`, `03-seed-data.sql`, `04-hash-sharding.sql`), replikasi & watchdog DR, sharding `expand-shards.ps1`, Nginx VIP/WAF/CDN, HAProxy, PgBouncer, MinIO, dan backup `rclone`. |
+| [`loadtest/`](loadtest/) | `stress.js`, `auth-stress.js`, `cdn-stress.js`, `autoscaler.ps1`, `results/` | Skrip stress test Grafana k6, autoscaler horizontal berbasis CPU, dan hasil log pengujian. |
+| [`docs/`](docs/) | `pdf/`, `docx/`, `markdown/`, `diagrams/` | Laporan Final UAS (PDF dan DOCX), 12 diagram pemodelan (Arsitektur, UML, DFD, ERD, BPMN), 16 screenshot bukti, dan panduan testing UAS. |
+
+---
+
+## 5. Cara Menjalankan dan Menguji 5 Pilar
 
 ### A. Menyalakan Sistem (1 Laptop / Mode Standar)
 ```powershell
 Copy-Item .env.example .env
+npm --prefix apps/frontend install
 npm --prefix apps/frontend run build
 docker compose up -d --build
 docker compose ps
@@ -115,8 +132,8 @@ Buka **`http://localhost:8000/arsitektur`** untuk melihat **Desain Bersebelahan 
 # 1. Unit Test Backend (6/6)
 npm --prefix apps/backend test
 
-# 2. Bukti Multi-Edge CDN + Origin MinIO S3 (/images/* & /uploads/*)
-1..4 | ForEach-Object { curl.exe -s -I "http://localhost:8000/images/hero-delivery-van.webp" | Select-String "X-Origin-Storage|X-CDN-Edge|X-Cache-Status" }
+# 2. Bukti Multi-Edge CDN + Origin MinIO S3 (/logo.svg, /images/*, /uploads/*)
+1..4 | ForEach-Object { curl.exe --noproxy "*" -s -I "http://localhost:8000/images/hero-delivery-van.webp" | Select-String "X-Origin-Storage|X-CDN-Edge|X-Cache-Status" }
 
 # 3. Bukti Sharding Database Otomatis (Shard 1 vs Shard 2)
 docker exec lacakin-srv1-07-db-shard-1 psql -U logistik -d logistik_shard -c "SELECT 'shard-1' AS node, count(*) AS shipments FROM shipments_shard_data;"
@@ -125,14 +142,14 @@ docker exec lacakin-srv1-07-db-shard-2 psql -U logistik -d logistik_shard -c "SE
 # 4. Bukti Replikasi Sinkron RPO = 0 (sync_state = quorum/sync, sent_lsn == flush_lsn)
 docker exec lacakin-srv1-07-db-primary-1 psql -U logistik -d logistik -c "SELECT application_name, state, sync_state, sent_lsn, flush_lsn FROM pg_stat_replication;"
 
-# 5. Bukti WAF & Honeypot
-curl.exe -i "http://localhost:8000/api/reference?q=1+union+select+1"
-curl.exe -i "http://localhost:8000/wp-admin"
+# 5. Bukti WAF & Honeypot (HTTP 403 Forbidden)
+curl.exe --noproxy "*" -i "http://localhost:8000/api/reference?q=1+union+select+1"
+curl.exe --noproxy "*" -i "http://localhost:8000/wp-admin"
 ```
 
 ---
 
-## 5. Akun Pegawai Default (`APP_ENV=dev`)
+## 6. Akun Pegawai Default (`APP_ENV=dev`)
 | Role | Username / Kode | Kata Sandi |
 | :--- | :--- | :--- |
 | **Superadmin** | `superadmin` / `SUP-0001` | `super123` |
